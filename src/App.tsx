@@ -1,0 +1,61 @@
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { useAuth } from './lib/auth';
+import Landing from './pages/Landing';
+import Login from './pages/Login';
+import ApplyPlaceholder from './pages/ApplyPlaceholder';
+import Layout from './components/Layout';
+import Home from './pages/Home';
+import Students from './pages/Students';
+import StudentEditor from './pages/StudentEditor';
+import Attendance from './pages/Attendance';
+import NoteEntry from './pages/NoteEntry';
+import NotesReview from './pages/NotesReview';
+import SettingsView from './pages/SettingsView';
+import { configError } from './lib/firebase';
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { firebaseUser, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <div className="wrap section muted">جاري التحميل…</div>;
+  if (!firebaseUser) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  if (configError) {
+    return (
+      <div className="wrap section">
+        <div className="card">
+          <h1>الإعدادات ناقصة</h1>
+          <p className="muted">{configError}</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/apply" element={<ApplyPlaceholder />} />
+      <Route
+        path="/app"
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<Home />} />
+        <Route path="students" element={<Students />} />
+        <Route path="students/new" element={<StudentEditor />} />
+        <Route path="students/:id" element={<StudentEditor />} />
+        <Route path="attendance" element={<Attendance />} />
+        <Route path="note" element={<NoteEntry />} />
+        <Route path="review" element={<NotesReview />} />
+        <Route path="settings" element={<SettingsView />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

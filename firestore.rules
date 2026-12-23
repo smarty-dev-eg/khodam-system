@@ -1,0 +1,222 @@
+rules_version = '2';
+
+// نظام إعداد خدام — القاعدة العامة: كل حاجة ممنوعة إلا اللي مكتوب إنها مسموحة.
+// الدور: custom claim لو موجود، وإلا مستند users (النواة شغالة على مستند users
+// لحد ما السكربت/Cloud Function تحط الـ claims).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function role() {
+      return request.auth.token.role != null ? request.auth.token.role : profile().role;
+    }
+
+    function isRole(r) { return signedIn() && role() == r; }
+
+    function isStaff() {
+      return signedIn() && role() in ['amin', 'assistant', 'priest', 'developer'];
+    }
+
+    function isServant() {
+      return signedIn() && role() in ['servant', 'amin', 'assistant', 'priest', 'developer'];
+    }
+
+    function isLeadership() {
+      return signedIn() && role() in ['amin', 'priest', 'developer'];
+    }
+
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    function activeAccount() {
+      return signedIn() && (request.auth.token.role != null || profile().status == 'active');
+    }
+
+    // ---------------- users ----------------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isRole('priest') || isRole('developer') || isRole('amin');
+      // الأدوار ممنوعة على صاحب الحساب، والإنشاء للأدوار المسموحة بس
+      allow create: if (isStaff() && request.resource.data.role in ['student', 'servant']) ||
+        isRole('priest') || isRole('developer');
+      allow update: if isRole('priest') || isRole('developer');
+      allow delete: if isRole('developer');
+    }
+
+    // ---------------- students ----------------
+    match /students/{studentId} {
+      allow read: if isLeadership() ||
+        (isRole('servant') || isRole('assistant')) &&
+          resource.data.batchId == profile().batchId ||
+        isRole('student') && profile().linkedId == studentId;
+      allow create: if isStaff();
+      allow update: if isStaff() &&
+        request.resource.data.code == resource.data.code; // الكود ثابت
+      allow delete: if false;
+    }
+
+    match /codes/{code} {
+      allow read: if isStaff();
+      allow create: if isStaff();
+      allow update: if isStaff();
+      allow delete: if isRole('developer') || isRole('priest');
+    }
+
+    match /counters/{counterId} {
+      allow read: if isStaff();
+      allow write: if isStaff();
+    }
+
+    // ---------------- الدفعات والمنهج ----------------
+    match /batches/{id} {
+      allow read: if signedIn();
+      allow write: if isRole('priest') || isRole('developer');
+    }
+
+    match /books/{id} {
+      allow read: if signedIn();
+      allow write: if isRole('priest') || isRole('developer');
+    }
+
+    match /terms/{id} {
+      allow read: if signedIn();
+      allow write: if isRole('priest') || isRole('developer');
+    }
+
+    match /offerings/{id} {
+      allow read: if signedIn();
+      allow write: if isLeadership();
+    }
+
+    // ---------------- الحضور ----------------
+    match /sessions/{id} {
+      allow read: if isServant();
+      allow create, update: if isServant();
+      allow delete: if isRole('developer');
+    }
+
+    match /attendance/{recordId} {
+      allow read: if isServant() || isLeadership() ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow create: if isServant();
+      // التعديل بعد ٤٨ ساعة من التسجيل للأمين بس، وكل تعديل بيتسجل في سجل الأحداث
+      allow update: if isServant() &&
+        (request.time.toMillis() - resource.data.recordedAt.toMillis() < 172800000 ||
+         isLeadership());
+      allow delete: if isRole('developer');
+    }
+
+    // ---------------- النوتة الروحية ----------------
+    match /spiritualNotes/{noteId} {
+      allow read: if isServant() || (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow create: if (isRole('student') && request.resource.data.studentId == profile().linkedId &&
+          request.resource.data.dayTs <= request.time &&
+          request.resource.data.dayTs >= request.time - duration.value(2, 'd'))
+        || isServant();
+      allow update: if
+        (isRole('student') && resource.data.studentId == profile().linkedId &&
+          resource.data.status != 'reviewed' &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.dayTs <= request.time &&
+          request.resource.data.dayTs >= request.time - duration.value(2, 'd'))
+        || isServant();
+      allow delete: if isRole('developer');
+    }
+
+    // ---------------- أعمال السنة والامتحانات ----------------
+    match /workScores/{id} {
+      allow read: if isServant() || (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow write: if isServant();
+      allow delete: if isRole('developer');
+    }
+
+    match /workSchedule/{id} {
+      allow read: if signedIn();
+      allow write: if isLeadership();
+    }
+
+    match /exams/{id} {
+      allow read: if isServant();
+      allow write: if isLeadership();
+    }
+
+    match /examResults/{id} {
+      allow read: if isLeadership() || isServant() ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow write: if isLeadership();
+    }
+
+    // ---------------- الاعتماد والأهلية ----------------
+    match /approvals/{id} {
+      allow read: if isLeadership() ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow create: if (isRole('amin') && request.resource.data.stage == 'initial') ||
+        (isRole('priest') && request.resource.data.stage == 'final') ||
+        isRole('developer');
+      allow update, delete: if false;
+    }
+
+    match /eligibilityDecisions/{id} {
+      allow read: if isLeadership() ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow create: if isLeadership();
+      allow update, delete: if isRole('developer');
+    }
+
+    match /studentRecords/{studentId} {
+      allow read: if isLeadership() || (isRole('student') && profile().linkedId == studentId);
+      allow write: if false; // بيكتبها السيرفر
+    }
+
+    // ---------------- الطلبات والملاحظات ----------------
+    match /requests/{id} {
+      allow read: if isLeadership() ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow create: if isRole('student') && request.resource.data.studentId == profile().linkedId;
+      allow update: if isLeadership();
+      allow delete: if isRole('developer');
+    }
+
+    match /notes/{id} {
+      allow read: if isLeadership() || isRole('servant') ||
+        (isRole('student') && resource.data.audience == 'student' &&
+         resource.data.aboutStudentId == profile().linkedId);
+      allow write: if isServant();
+      allow delete: if isRole('developer');
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.toUserId == request.auth.uid;
+      allow write: if isServant();
+      allow delete: if isRole('developer');
+    }
+
+    match /assignments/{id} {
+      allow read: if signedIn();
+      allow write: if isServant();
+    }
+
+    match /submissions/{id} {
+      allow read: if isServant() || (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow write: if isRole('student') && request.resource.data.studentId == profile().linkedId
+        || isServant();
+    }
+
+    // ---------------- الإعدادات ----------------
+    match /settings/{docId} {
+      allow read: if true; // الصفحة التعريفية بتقرأ الأرقام قبل الدخول
+      allow write: if isRole('priest') || isRole('developer');
+    }
+
+    // ---------------- سجل الأحداث ----------------
+    match /auditLog/{id} {
+      allow read: if isRole('priest') || isRole('developer');
+      allow write: if false; // السيرفر بس
+    }
+  }
+}

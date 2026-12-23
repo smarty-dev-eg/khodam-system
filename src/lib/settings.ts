@@ -1,0 +1,117 @@
+import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { db } from './firebase';
+
+/**
+ * كل وزن وحد ونسبة في النظام بتتقرأ من الإعدادات في Firestore.
+ * مفيش رقم ثابت في الكود: القيم الافتراضية بتتزرع بسكربت seed،
+ * والإعدادات ممكن تختلف لكل ترم لوحده (settings/term_<termId>).
+ */
+
+export interface LateRule {
+  /** من كام دقيقة بعد بداية اليوم الدراسي */
+  fromMinutes: number;
+  /** وحدات غياب المحاضرة الأولى (٠ = حاضر، ٠٫٢٥ = ربع، ١ = غياب كامل) */
+  firstLectureUnits: number;
+  secondLectureUnits: number;
+  label?: string;
+}
+
+export interface WorkComponent {
+  key: string;
+  label: string;
+  /** الوزن بالنسبة المئوية من إجمالي أعمال السنة */
+  weightPercent: number;
+  /** الدرجة العظمى للمكوّن */
+  maxScore: number;
+}
+
+export interface BonusRule {
+  /** آخر شهر مسموح (١–١٢) */
+  untilMonth: number;
+  bonusPercent: number;
+}
+
+export interface NoteItem {
+  key: string;
+  label: string;
+}
+
+export interface Settings {
+  version: number;
+  studyDay: number; // ٦ = السبت
+  sessionStartTime: string; // "18:00"
+  lecturesPerSession: number;
+  lateRules: LateRule[];
+  attendanceWeights: { attendancePercent: number; questionsPercent: number };
+  questionsMaxScore: number;
+  thresholds: { attendancePercent: number; workPercent: number };
+  absenceLimits: { scattered: number; consecutive: number };
+  notes: {
+    minBiblePrayerPercent: number;
+    minBiblePrayerDays: number;
+    minConfessionPerTerm: number;
+    minCommunionPerMonth: number;
+    maxMissingNotes: number;
+    entryDaysBack: number;
+    items: NoteItem[];
+  };
+  work: {
+    components: WorkComponent[];
+    bonusRules: BonusRule[];
+    extraRecitationBonusPercent: number;
+  };
+  studentCode: { prefix: string; sequenceDigits: number; randomLength: number };
+  terms: {
+    firstTerm: { fromMonth: number; toMonth: number };
+    secondTerm: { fromMonth: number; toMonth: number };
+  };
+}
+
+const SYSTEM_PATH = 'settings/system';
+
+/** مستند إعدادات الترم لو موجود بيغطي قيم النظام (merge سطحي). */
+export async function loadSettings(termId?: string): Promise<Settings> {
+  const sys = await getDoc(doc(db, SYSTEM_PATH));
+  if (!sys.exists()) {
+    throw new Error('الإعدادات مش موجودة. شغّل سكربت seed الأول (npm run seed).');
+  }
+  let merged = sys.data() as Settings;
+  if (termId) {
+    const termDoc = await getDoc(doc(db, `settings/term_${termId}`));
+    if (termDoc.exists()) {
+      merged = { ...merged, ...(termDoc.data() as Partial<Settings>) };
+    }
+  }
+  return merged;
+}
+
+export function useSettings(termId?: string) {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    loadSettings(termId)
+      .then((s) => {
+        if (!alive) return;
+        setSettings(s);
+        setError(null);
+      })
+      .catch((e: Error) => alive && setError(e.message))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [termId]);
+
+  return { settings, error, loading };
+}
+
+/** "18:00" -> 1080 */
+export function timeToMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + (m || 0);
+}

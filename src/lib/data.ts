@@ -1,0 +1,231 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { createUserWithEmailAndPassword, getAuth, signOut } from 'firebase/auth';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { db, firebaseConfig } from './firebase';
+import type { Batch, Role, Session, SpiritualNote, Student, Term } from './types';
+import { generateStudentCode } from './codes';
+import type { Settings } from './settings';
+
+/** إنشاء حساب دخول من غير ما نخرج من حساب الأدمن (تطبيق Firebase تاني مؤقت). */
+export async function createLoginAccount(
+  email: string,
+  password: string,
+): Promise<string> {
+  const secondary = initializeApp(firebaseConfig, `creator-${Date.now()}`);
+  try {
+    const secondaryAuth = getAuth(secondary);
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
+    await signOut(secondaryAuth);
+    return cred.user.uid;
+  } finally {
+    await deleteApp(secondary);
+  }
+}
+
+export async function listStudents(): Promise<Student[]> {
+  const snap = await getDocs(query(collection(db, 'students'), orderBy('name')));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Student, 'id'>) }));
+}
+
+export async function getStudent(id: string): Promise<Student | null> {
+  const snap = await getDoc(doc(db, 'students', id));
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as Omit<Student, 'id'>) }) : null;
+}
+
+export async function listBatches(): Promise<Batch[]> {
+  const snap = await getDocs(query(collection(db, 'batches'), orderBy('name')));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Batch, 'id'>) }));
+}
+
+export async function listTerms(): Promise<Term[]> {
+  const snap = await getDocs(query(collection(db, 'terms'), orderBy('startDate', 'desc')));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Term, 'id'>) }));
+}
+
+export interface NewStudentInput {
+  name: string;
+  email: string;
+  phone?: string;
+  batchId: string;
+  password: string; // كلمة سر مبدئية لحساب الدخول
+}
+
+/** إضافة دارس: كود فريد + مستند دارس + حساب دخول + مستند users بدوره. */
+export async function createStudent(
+  input: NewStudentInput,
+  settings: Settings,
+  actor: { uid: string; name: string },
+): Promise<Student> {
+  const code = await generateStudentCode(settings);
+  const uid = await createLoginAccount(input.email, input.password);
+  const studentRef = doc(collection(db, 'students'));
+  const student: Omit<Student, 'id'> = {
+    code,
+    name: input.name.trim(),
+    email: input.email.trim(),
+    phone: input.phone?.trim() || '',
+    batchId: input.batchId,
+    status: 'active',
+    createdAt: serverTimestamp(),
+    createdBy: actor.uid,
+  };
+  await setDoc(studentRef, student);
+  await setDoc(doc(db, 'codes', code), { studentId: studentRef.id, reservedAt: new Date().toISOString() });
+  await setDoc(doc(db, 'users', uid), {
+    email: input.email.trim(),
+    name: input.name.trim(),
+    role: 'student' as Role,
+    status: 'active',
+    linkedId: studentRef.id,
+    batchId: input.batchId,
+    createdAt: serverTimestamp(),
+  });
+  return { id: studentRef.id, ...student };
+}
+
+export async function updateStudent(
+  id: string,
+  patch: Partial<Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status'>>,
+  actorUid: string,
+): Promise<void> {
+  await updateDoc(doc(db, 'students', id), {
+    ...patch,
+    updatedAt: serverTimestamp(),
+    updatedBy: actorUid,
+  });
+}
+
+export async function listSessions(offeringId?: string): Promise<Session[]> {
+  const base = collection(db, 'sessions');
+  const q = offeringId
+    ? query(base, where('offeringId', '==', offeringId), orderBy('date', 'desc'))
+    : query(base, orderBy('date', 'desc'));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Session, 'id'>) }));
+}
+
+/** بيفتح سبت جديد لو مش موجود، ويرجّع مستنده. */
+export async function ensureSession(date: string, offeringId: string, lectures: number): Promise<Session> {
+  const existing = await getDocs(
+    query(collection(db, 'sessions'), where('offeringId', '==', offeringId), where('date', '==', date)),
+  );
+  if (!existing.empty) {
+    const d = existing.docs[0];
+    return { id: d.id, ...(d.data() as Omit<Session, 'id'>) };
+  }
+  const lecturesList = Array.from({ length: lectures }, (_, i) => ({ no: i + 1 }));
+  const ref = await addDoc(collection(db, 'sessions'), {
+    offeringId,
+    date,
+    status: 'scheduled',
+    lectures: lecturesList,
+    createdAt: serverTimestamp(),
+  });
+  return { id: ref.id, offeringId, date, status: 'scheduled', lectures: lecturesList };
+}
+
+export interface AttendanceRow extends Record<string, unknown> {
+  id: string;
+  studentId: string;
+  arrivedAt?: string;
+  questionsScore?: number;
+  fullAbsence?: boolean;
+}
+
+export async function listAttendanceForSession(sessionId: string): Promise<AttendanceRow[]> {
+  const snap = await getDocs(query(collection(db, 'attendance'), where('sessionId', '==', sessionId)));
+  return snap.docs.map((d) => ({ ...(d.data() as Record<string, unknown>), id: d.id } as AttendanceRow));
+}
+
+export interface AttendanceDraft {
+  studentId: string;
+  sessionId: string;
+  date: string;
+  arrivedAt: string;
+  minutesLate: number;
+  lectures: { status: string; absenceUnits: number }[];
+  questionsScore: number;
+  fullAbsence: boolean;
+}
+
+export async function saveAttendance(rows: AttendanceDraft[], actorUid: string): Promise<void> {
+  const batch = writeBatch(db);
+  for (const row of rows) {
+    const ref = doc(db, 'attendance', `${row.sessionId}_${row.studentId}`);
+    batch.set(
+      ref,
+      { ...row, recordedBy: actorUid, recordedAt: serverTimestamp() },
+      { merge: true },
+    );
+  }
+  await batch.commit();
+}
+
+export async function markSessionHeld(sessionId: string): Promise<void> {
+  await updateDoc(doc(db, 'sessions', sessionId), { status: 'held', heldAt: serverTimestamp() });
+}
+
+/** النوتة: مستند واحد لكل دارس في اليوم (id = studentId_date). */
+export async function getNote(studentId: string, date: string): Promise<SpiritualNote | null> {
+  const snap = await getDoc(doc(db, 'spiritualNotes', `${studentId}_${date}`));
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as Omit<SpiritualNote, 'id'>) }) : null;
+}
+
+export async function saveNote(note: SpiritualNote, studentName: string): Promise<void> {
+  await setDoc(
+    doc(db, 'spiritualNotes', `${note.studentId}_${note.date}`),
+    { ...note, studentName, updatedAt: serverTimestamp() },
+    { merge: true },
+  );
+}
+
+export async function listNotesForStudent(studentId: string): Promise<SpiritualNote[]> {
+  const snap = await getDocs(
+    query(collection(db, 'spiritualNotes'), where('studentId', '==', studentId)),
+  );
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<SpiritualNote, 'id'>) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function listSubmittedNotes(): Promise<SpiritualNote[]> {
+  const snap = await getDocs(
+    query(collection(db, 'spiritualNotes'), where('status', '==', 'submitted')),
+  );
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<SpiritualNote, 'id'>) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function reviewNote(
+  id: string,
+  decision: 'reviewed' | 'draft',
+  actor: { uid: string; name: string },
+  reviewNote: string,
+): Promise<void> {
+  await updateDoc(doc(db, 'spiritualNotes', id), {
+    status: decision,
+    reviewedBy: actor.uid,
+    reviewerName: actor.name,
+    reviewedAt: serverTimestamp(),
+    reviewNote,
+  });
+}
+
+export async function deleteCodeReservation(code: string): Promise<void> {
+  await deleteDoc(doc(db, 'codes', code)).catch(() => undefined);
+}
