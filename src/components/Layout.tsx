@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth, can } from '../lib/auth';
 import { ROLE_LABELS } from '../lib/types';
+import CopticCross from './CopticCross';
 
 export default function Layout() {
   const { profile, logout } = useAuth();
@@ -36,12 +37,15 @@ export default function Layout() {
     <>
       <header className="topbar">
         <div className="inner">
-          <div>
+          <div className="brand-mark">
+            <CopticCross size={26} />
+            <div>
             <div className="brand">
               نظام <span>إعداد خدام</span>
             </div>
             <div className="muted" style={{ fontSize: '0.76rem' }}>
               {profile.name || profile.email} · {ROLE_LABELS[profile.role]}
+            </div>
             </div>
           </div>
           <button className="btn-sm btn-ghost" onClick={() => logout().then(() => navigate('/login'))}>

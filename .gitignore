@@ -9,5 +9,3 @@ firestore-debug.log
 ui-debug.log
 serviceAccount*.json
 *.zip
-
-*.tsbuildinfo

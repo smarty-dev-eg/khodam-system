@@ -38,12 +38,27 @@ service cloud.firestore {
       return signedIn() && (request.auth.token.role != null || profile().status == 'active');
     }
 
+    // ---------------- أول تشغيل ----------------
+    // مستند meta/bootstrap بيتكتب مرة واحدة مع أول حساب مطور، وبوجوده الباب بيتقفل.
+    match /meta/{docId} {
+      allow read: if true;
+      allow create: if docId == 'bootstrap' &&
+        request.auth != null &&
+        !exists(/databases/$(database)/documents/meta/bootstrap) &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'developer';
+      allow update, delete: if false;
+    }
+
     // ---------------- users ----------------
     match /users/{uid} {
       allow read: if isOwner(uid) || isRole('priest') || isRole('developer') || isRole('amin');
       // الأدوار ممنوعة على صاحب الحساب، والإنشاء للأدوار المسموحة بس
       allow create: if (isStaff() && request.resource.data.role in ['student', 'servant']) ||
-        isRole('priest') || isRole('developer');
+        isRole('priest') || isRole('developer') ||
+        // أول حساب مطور بس، وطول ما مستند meta/bootstrap مش موجود
+        (request.auth.uid == uid &&
+         request.resource.data.role == 'developer' &&
+         !exists(/databases/$(database)/documents/meta/bootstrap));
       allow update: if isRole('priest') || isRole('developer');
       allow delete: if isRole('developer');
     }

@@ -105,6 +105,8 @@ async function main() {
       { merge: true },
     );
     console.log(`+ users/${user.uid} بدور ${adminRole}`);
+    await db.doc('meta/bootstrap').set({ uid: user.uid, createdAt: new Date().toISOString() }, { merge: true });
+    console.log('+ meta/bootstrap — شاشة أول تشغيل اتقفلت');
   }
 
   console.log('✔ الإعدادات والكتب والترمات والدفعة الافتراضية اتزرعوا.');

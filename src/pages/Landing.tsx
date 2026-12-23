@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useSettings } from '../lib/settings';
 import { ROLE_LABELS } from '../lib/types';
+import CopticCross from '../components/CopticCross';
+import Ornament from '../components/Ornament';
 
 const SERVICE = 'كنيسة السيدة العذراء ومار يوحنا الحبيب، فيصل';
 
@@ -43,8 +45,12 @@ export default function Landing() {
     <>
       <section className="hero">
         <div className="wrap">
+          <div className="hero-mark">
+            <CopticCross size={44} className="on-teal" title="صليب قبطي" />
+          </div>
           <div className="eyebrow">{SERVICE}</div>
           <h1>نظام خدمة إعداد الخدام</h1>
+          <Ornament className="hero-ornament" />
           <p>
             اثنتان وأربعة كتب، سبت واحد في الأسبوع، وملف واحد لكل دارس: حضوره، أعمال سنته،
             ونوته الروحية — كل فئة بتشوف اللي يخصها بس.
@@ -284,8 +290,15 @@ export default function Landing() {
         </section>
 
         <footer className="site">
-          {SERVICE} — نظام خدمة إعداد الخدام. البيانات الدراسية محفوظة في Firebase، والصلاحيات
-          بتتفحص على السيرفر.
+          <Ornament className="center" />
+          <div className="footer-mark">
+            <CopticCross size={22} />
+            <span>{SERVICE}</span>
+          </div>
+          <p style={{ margin: '6px 0 0' }}>
+            نظام خدمة إعداد الخدام — البيانات الدراسية محفوظة في Firebase، والصلاحيات بتتفحص على
+            السيرفر.
+          </p>
         </footer>
       </div>
     </>
