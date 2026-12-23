@@ -325,3 +325,15 @@ footer.site { padding: 24px 0 40px; color: var(--ink-soft); font-size: 0.82rem; 
   background: var(--surface);
 }
 .servant-option input { width: 18px; height: 18px; min-height: 18px; accent-color: var(--teal); }
+
+/* ---------- أسئلة كل محاضرة ---------- */
+.lecture-scores { display: flex; gap: 6px; }
+.lecture-score { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--ink-soft); margin-bottom: 0; font-weight: 600; }
+.lecture-score input { width: 62px; min-height: 38px; padding: 6px 8px; }
+@media (max-width: 560px) {
+  .att-row { grid-template-columns: 1fr; }
+  .att-row .controls { justify-content: space-between; }
+  .lecture-scores { order: 3; width: 100%; }
+  .lecture-score { flex: 1; }
+  .lecture-score input { width: 100%; }
+}

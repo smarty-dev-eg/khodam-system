@@ -12,7 +12,7 @@ import {
   saveAttendance,
   type AttendanceDraft,
 } from '../lib/data';
-import { lectureAbsences, minutesLate } from '../lib/attendance';
+import { lectureAbsences, lecturePercent, minutesLate } from '../lib/attendance';
 import { arabicDate, nowTime, todayISO, weekdayIndex } from '../lib/dates';
 import type { Batch, Session, Student } from '../lib/types';
 
@@ -24,7 +24,8 @@ interface Offering {
 
 interface RowState {
   arrivedAt: string;
-  questions: string;
+  /** درجة أسئلة كل محاضرة، بالترتيب */
+  questions: string[];
   absent: boolean;
 }
 
@@ -43,7 +44,13 @@ export default function Attendance() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  // الدفعات (ولو فيه offerings في قاعدة البيانات بنستخدمها هي)
+  const lectureCount = settings?.lecturesPerSession ?? 2;
+  const emptyRow = (arrivedAt: string): RowState => ({
+    arrivedAt,
+    questions: Array.from({ length: lectureCount }, () => ''),
+    absent: false,
+  });
+
   useEffect(() => {
     (async () => {
       try {
@@ -60,9 +67,7 @@ export default function Attendance() {
           };
         });
         const list =
-          fromDb.length > 0
-            ? fromDb
-            : batches.map((b: Batch) => ({ id: b.id, batchId: b.id, label: b.name }));
+          fromDb.length > 0 ? fromDb : batches.map((b: Batch) => ({ id: b.id, batchId: b.id, label: b.name }));
         setOfferings(list);
         if (list.length > 0) setOfferingId((prev) => prev || list[0].id);
       } catch (e) {
@@ -73,9 +78,8 @@ export default function Attendance() {
     })();
   }, []);
 
-  // دارسين الدفعة
   useEffect(() => {
-    if (!offeringId) return;
+    if (!offeringId || !settings) return;
     const offering = offerings.find((o) => o.id === offeringId);
     if (!offering) return;
     listStudents()
@@ -86,30 +90,23 @@ export default function Attendance() {
         setStudents(inBatch);
         setRows((prev) => {
           const next: Record<string, RowState> = {};
-          for (const s of inBatch) {
-            next[s.id] = prev[s.id] ?? {
-              arrivedAt: settings?.sessionStartTime ?? '18:00',
-              questions: '',
-              absent: false,
-            };
-          }
+          for (const s of inBatch) next[s.id] = prev[s.id] ?? emptyRow(settings.sessionStartTime);
           return next;
         });
       })
       .catch((e: Error) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offeringId, offerings, settings]);
 
-  // لو السبت ده اتسجل قبل كده، نحمّل المسجل
   useEffect(() => {
     if (!offeringId || !date) return;
     (async () => {
       try {
-        const snap = await getDocs(
-          query(collection(db, 'sessions'), orderBy('date', 'desc')),
-        );
-        const found = snap.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<Session, 'id'>) }))
-          .find((s) => s.offeringId === offeringId && s.date === date) ?? null;
+        const snap = await getDocs(query(collection(db, 'sessions'), orderBy('date', 'desc')));
+        const found =
+          snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<Session, 'id'>) }))
+            .find((s) => s.offeringId === offeringId && s.date === date) ?? null;
         setSession(found);
         if (!found) return;
         const existing = await listAttendanceForSession(found.id);
@@ -118,37 +115,45 @@ export default function Attendance() {
           const next = { ...prev };
           for (const rec of existing) {
             const sid = rec.studentId as string;
+            const lectures = (rec.lectures as { questionsScore?: number }[] | undefined) ?? [];
             next[sid] = {
               arrivedAt: (rec.arrivedAt as string) ?? '',
-              questions: String(rec.questionsScore ?? ''),
+              questions: Array.from({ length: lectureCount }, (_, i) =>
+                lectures[i]?.questionsScore != null ? String(lectures[i].questionsScore) : '',
+              ),
               absent: Boolean(rec.fullAbsence),
             };
           }
           return next;
         });
       } catch {
-        // مش مشكلة: السبت ده جديد
+        // السبت ده جديد
       }
     })();
-  }, [offeringId, date]);
+  }, [offeringId, date, lectureCount]);
 
   const isStudyDay = settings ? weekdayIndex(date) === settings.studyDay : true;
 
   const computed = useMemo(() => {
-    if (!settings) return {} as Record<string, { units: number; label: string }>;
-    const out: Record<string, { units: number; label: string }> = {};
+    if (!settings) return {} as Record<string, { units: number; label: string; score: number }>;
+    const out: Record<string, { units: number; label: string; score: number }> = {};
     for (const s of students) {
       const row = rows[s.id];
       if (!row) continue;
       if (row.absent) {
-        out[s.id] = { units: settings.lecturesPerSession, label: 'غياب كامل' };
+        out[s.id] = { units: settings.lecturesPerSession, label: 'غياب كامل', score: 0 };
         continue;
       }
       const lectures = lectureAbsences(settings, row.arrivedAt || settings.sessionStartTime);
       const units = lectures.reduce((sum, l) => sum + l.absenceUnits, 0);
+      const score =
+        lectures.reduce(
+          (sum, l, i) => sum + lecturePercent(settings, l.absenceUnits, Number(row.questions[i] || 0)),
+          0,
+        ) / Math.max(lectures.length, 1);
       const label =
         units === 0 ? 'حاضر' : units >= settings.lecturesPerSession ? 'غياب كامل' : `${units} وحدة غياب`;
-      out[s.id] = { units, label };
+      out[s.id] = { units, label, score: Math.round(score * 10) / 10 };
     }
     return out;
   }, [rows, students, settings]);
@@ -157,10 +162,10 @@ export default function Attendance() {
     const values = Object.values(computed);
     return {
       present: values.filter((v) => v.units === 0).length,
-      partial: values.filter((v) => v.units > 0 && v.units < (settings?.lecturesPerSession ?? 2)).length,
-      absent: values.filter((v) => v.units >= (settings?.lecturesPerSession ?? 2)).length,
+      partial: values.filter((v) => v.units > 0 && v.units < lectureCount).length,
+      absent: values.filter((v) => v.units >= lectureCount).length,
     };
-  }, [computed, settings]);
+  }, [computed, lectureCount]);
 
   const save = async () => {
     if (!settings || !profile) return;
@@ -171,21 +176,19 @@ export default function Attendance() {
       const created = await ensureSession(date, offeringId, settings.lecturesPerSession);
       setSession(created);
       const drafts: AttendanceDraft[] = students.map((s) => {
-        const row = rows[s.id] ?? { arrivedAt: settings.sessionStartTime, questions: '', absent: false };
+        const row = rows[s.id] ?? emptyRow(settings.sessionStartTime);
         const arrivedAt = row.absent ? '' : row.arrivedAt || settings.sessionStartTime;
-        const lectures = row.absent
+        const absences = row.absent
           ? Array.from({ length: settings.lecturesPerSession }, () => ({
               status: 'absent',
               absenceUnits: 1,
             }))
-          : lectureAbsences(settings, arrivedAt).map((l) => ({
-              status: l.status,
-              absenceUnits: l.absenceUnits,
-            }));
-        const questionsScore = Math.min(
-          Number(row.questions || 0),
-          settings.questionsMaxScore,
-        );
+          : lectureAbsences(settings, arrivedAt);
+        const lectures = absences.map((l, i) => {
+          const raw = Number(row.questions[i] || 0);
+          const q = Math.min(Number.isFinite(raw) ? raw : 0, settings.questionsMaxScore);
+          return { status: l.status, absenceUnits: l.absenceUnits, questionsScore: q };
+        });
         return {
           studentId: s.id,
           sessionId: created.id,
@@ -193,13 +196,13 @@ export default function Attendance() {
           arrivedAt,
           minutesLate: row.absent ? 0 : minutesLate(settings, arrivedAt),
           lectures,
-          questionsScore: Number.isFinite(questionsScore) ? questionsScore : 0,
+          questionsScore: lectures.reduce((sum, l) => sum + l.questionsScore, 0),
           fullAbsence: lectures.every((l) => l.absenceUnits >= 1),
         };
       });
       await saveAttendance(drafts, profile.uid);
       await markSessionHeld(created.id);
-      setMessage(`اتسجل حضور ${drafts.length} دارس لسبت ${arabicDate(date)}.`);
+      setMessage(`اتسجل حضور ${drafts.length} دارس لسبت ${arabicDate(date)} — أسئلة لكل محاضرة.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -207,18 +210,16 @@ export default function Attendance() {
     }
   };
 
-  if (!settings) {
-    return <p className="muted">{settingsError ?? 'جاري تحميل الإعدادات…'}</p>;
-  }
+  if (!settings) return <p className="muted">{settingsError ?? 'جاري تحميل الإعدادات…'}</p>;
 
   return (
     <div className="stack">
       <div>
         <h1>حضور السبت</h1>
         <p className="muted">
-          بداية اليوم الدراسي {settings.sessionStartTime} · محاضرتين · النسبة{' '}
-          {settings.attendanceWeights.attendancePercent}% حضور +{' '}
-          {settings.attendanceWeights.questionsPercent}% أسئلة
+          بداية اليوم {settings.sessionStartTime} · {lectureCount} محاضرات · كل محاضرة{' '}
+          {settings.lectureWeights.attendancePercent} حضور + {settings.lectureWeights.questionsPercent}{' '}
+          أسئلة · أسئلة المحاضرة من {settings.questionsMaxScore}
         </p>
       </div>
 
@@ -254,9 +255,7 @@ export default function Attendance() {
       {loading && <p className="muted">جاري التحميل…</p>}
       {!loading && students.length === 0 && (
         <div className="card">
-          <p className="muted" style={{ marginBottom: 0 }}>
-            مفيش دارسين منتظمين في الدفعة دي.
-          </p>
+          <p className="muted" style={{ marginBottom: 0 }}>مفيش دارسين منتظمين في الدفعة دي.</p>
         </div>
       )}
 
@@ -270,10 +269,10 @@ export default function Attendance() {
           </div>
 
           {students.map((s) => {
-            const row = rows[s.id] ?? { arrivedAt: settings.sessionStartTime, questions: '', absent: false };
+            const row = rows[s.id] ?? emptyRow(settings.sessionStartTime);
             const calc = computed[s.id];
             return (
-              <div className="student-row" key={s.id}>
+              <div className="student-row att-row" key={s.id}>
                 <div>
                   <div>{s.name}</div>
                   <div className="muted" style={{ fontSize: '0.74rem' }}>{s.code}</div>
@@ -291,31 +290,42 @@ export default function Attendance() {
                       }))
                     }
                   />
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    aria-label={`درجة الأسئلة ${s.name}`}
-                    placeholder={`أسئلة /${settings.questionsMaxScore}`}
-                    min={0}
-                    max={settings.questionsMaxScore}
-                    value={row.questions}
-                    onChange={(e) =>
-                      setRows((prev) => ({ ...prev, [s.id]: { ...prev[s.id], questions: e.target.value } }))
-                    }
-                  />
+                  <div className="lecture-scores">
+                    {Array.from({ length: lectureCount }, (_, i) => (
+                      <label key={i} className="lecture-score">
+                        <span>أسئلة {i + 1}</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          dir="ltr"
+                          min={0}
+                          max={settings.questionsMaxScore}
+                          disabled={row.absent}
+                          placeholder={`من ${settings.questionsMaxScore}`}
+                          value={row.questions[i] ?? ''}
+                          onChange={(e) =>
+                            setRows((prev) => {
+                              const questions = [...prev[s.id].questions];
+                              questions[i] = e.target.value;
+                              return { ...prev, [s.id]: { ...prev[s.id], questions } };
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     className={`btn-sm ${row.absent ? 'btn-danger' : ''}`}
                     onClick={() =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [s.id]: { ...prev[s.id], absent: !prev[s.id].absent },
-                      }))
+                      setRows((prev) => ({ ...prev, [s.id]: { ...prev[s.id], absent: !prev[s.id].absent } }))
                     }
                   >
                     {row.absent ? 'غايب' : 'حاضر'}
                   </button>
-                  <span className="units">{calc?.label ?? '—'}</span>
+                  <span className="units">
+                    {calc ? `${calc.label} · ${calc.score}/100` : '—'}
+                  </span>
                 </div>
               </div>
             );

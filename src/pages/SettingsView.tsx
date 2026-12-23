@@ -111,7 +111,7 @@ export default function SettingsView() {
             onChange={(v) => patch((d) => (d.lectureWeights.questionsPercent = v))}
           />
           <Num
-            label="درجة الأسئلة العظمى لكل سبت"
+            label="درجة أسئلة المحاضرة الواحدة"
             value={draft.questionsMaxScore}
             onChange={(v) => patch((d) => (d.questionsMaxScore = v))}
           />

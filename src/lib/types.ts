@@ -78,6 +78,8 @@ export interface Session {
 export interface LectureAbsence {
   status: 'present' | 'absent';
   absenceUnits: number;
+  /** درجة أسئلة المحاضرة دي (من questionsMaxScore في الإعدادات) */
+  questionsScore?: number;
 }
 
 export interface AttendanceRecord {
@@ -89,6 +91,7 @@ export interface AttendanceRecord {
   arrivedAt?: string; // HH:mm
   minutesLate: number;
   lectures: LectureAbsence[];
+  /** مجموع أسئلة المحاضرتين — محفوظ للتقارير السريعة */
   questionsScore: number;
   fullAbsence: boolean;
   recordedBy: string;

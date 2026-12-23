@@ -43,15 +43,36 @@ export interface AttendanceSummary {
   questionsScore: number;
   questionsMax: number;
   questionsRatio: number; // ٠–١
-  percent: number; // بالنسبة المئوية النهائية
+  percent: number; // نسبة الحضور النهائية
   fullAbsences: number;
   consecutiveAbsences: number;
   missingSessions: number;
+  lecturesScored: number;
 }
 
 /**
- * نسبة الحضور = وزن الحضور × (المحتسب ÷ المتاح) + وزن الأسئلة × (الدرجة ÷ الأقصى).
- * الأوزان والأقصى من الإعدادات.
+ * درجة المحاضرة الواحدة من ٥٠: نصيب الحضور ونصيب الأسئلة من lectureWeights.
+ * محاضرة حضرها كاملة وأسئلتها كاملة = ٥٠، والاتنين = ١٠٠.
+ */
+export function lecturePercent(
+  settings: Settings,
+  absenceUnits: number,
+  questionsScore: number,
+): number {
+  const { attendancePercent, questionsPercent } = settings.lectureWeights;
+  const total = attendancePercent + questionsPercent;
+  if (total <= 0) return 0;
+  const attendancePart = Math.max(1 - absenceUnits, 0);
+  const questionsPart =
+    settings.questionsMaxScore > 0
+      ? Math.min(Math.max(questionsScore, 0) / settings.questionsMaxScore, 1)
+      : 0;
+  return ((attendancePercent * attendancePart + questionsPercent * questionsPart) / total) * 100;
+}
+
+/**
+ * نسبة الحضور = متوسط درجات المحاضرات المسجّلة (كل محاضرة بتتحسب لوحدها
+ * بحضورها وأسئلتها). الأوزان والأقصى من الإعدادات.
  */
 export function summarizeAttendance(
   records: AttendanceRecord[],
@@ -61,21 +82,22 @@ export function summarizeAttendance(
   const availableUnits = sessionsPlanned * settings.lecturesPerSession;
   let absentUnits = 0;
   let questionsScore = 0;
+  let lecturesScored = 0;
+  let percentSum = 0;
 
   const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
   for (const r of sorted) {
-    for (const l of r.lectures) absentUnits += l.absenceUnits;
-    questionsScore += r.questionsScore || 0;
+    for (const l of r.lectures) {
+      absentUnits += l.absenceUnits;
+      questionsScore += l.questionsScore ?? 0;
+      percentSum += lecturePercent(settings, l.absenceUnits, l.questionsScore ?? 0);
+      lecturesScored += 1;
+    }
   }
 
-  const questionsMax = sessionsPlanned * settings.questionsMaxScore;
+  const questionsMax = availableUnits * settings.questionsMaxScore;
   const presentUnits = Math.max(availableUnits - absentUnits, 0);
-  const attendanceRatio = availableUnits > 0 ? presentUnits / availableUnits : 0;
-  const questionsRatio = questionsMax > 0 ? Math.min(questionsScore / questionsMax, 1) : 0;
-
-  const percent =
-    (settings.attendanceWeights.attendancePercent / 100) * attendanceRatio * 100 +
-    (settings.attendanceWeights.questionsPercent / 100) * questionsRatio * 100;
+  const percent = lecturesScored > 0 ? percentSum / lecturesScored : 0;
 
   const fullAbsences = sorted.filter((r) => r.fullAbsence).length;
   let run = 0;
@@ -90,13 +112,14 @@ export function summarizeAttendance(
     availableUnits,
     absentUnits,
     presentUnits,
-    attendanceRatio,
+    attendanceRatio: availableUnits > 0 ? presentUnits / availableUnits : 0,
     questionsScore,
     questionsMax,
-    questionsRatio,
+    questionsRatio: questionsMax > 0 ? Math.min(questionsScore / questionsMax, 1) : 0,
     percent: Math.round(percent * 100) / 100,
     fullAbsences,
     consecutiveAbsences: consecutive,
     missingSessions: Math.max(sessionsPlanned - sorted.length, 0),
+    lecturesScored,
   };
 }
