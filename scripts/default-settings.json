@@ -4,51 +4,152 @@
   "sessionStartTime": "18:00",
   "lecturesPerSession": 2,
   "lateRules": [
-    { "fromMinutes": 0, "firstLectureUnits": 0, "secondLectureUnits": 0, "label": "قبل ٦:٣٠ — من غير غياب" },
-    { "fromMinutes": 30, "firstLectureUnits": 0.25, "secondLectureUnits": 0, "label": "٦:٣٠–٧:٠٠ — ربع محاضرة" },
-    { "fromMinutes": 60, "firstLectureUnits": 1, "secondLectureUnits": 0, "label": "٧:٠٠–٨:٠٠ — المحاضرة الأولى" },
-    { "fromMinutes": 120, "firstLectureUnits": 1, "secondLectureUnits": 1, "label": "بعد ٨:٠٠ — المحاضرتين" }
+    {
+      "fromMinutes": 0,
+      "firstLectureUnits": 0,
+      "secondLectureUnits": 0,
+      "label": "قبل ٦:٣٠ — من غير غياب"
+    },
+    {
+      "fromMinutes": 30,
+      "firstLectureUnits": 0.25,
+      "secondLectureUnits": 0,
+      "label": "٦:٣٠–٧:٠٠ — ربع محاضرة"
+    },
+    {
+      "fromMinutes": 60,
+      "firstLectureUnits": 1,
+      "secondLectureUnits": 0,
+      "label": "٧:٠٠–٨:٠٠ — المحاضرة الأولى"
+    },
+    {
+      "fromMinutes": 120,
+      "firstLectureUnits": 1,
+      "secondLectureUnits": 1,
+      "label": "بعد ٨:٠٠ — المحاضرتين"
+    }
   ],
-  "attendanceWeights": { "attendancePercent": 50, "questionsPercent": 50 },
+  "attendanceWeights": {
+    "attendancePercent": 50,
+    "questionsPercent": 50
+  },
   "questionsMaxScore": 10,
-  "thresholds": { "attendancePercent": 65, "workPercent": 55 },
-  "absenceLimits": { "scattered": 7, "consecutive": 4 },
+  "thresholds": {
+    "attendancePercent": 65,
+    "workPercent": 55
+  },
+  "absenceLimits": {
+    "scattered": 7,
+    "consecutive": 4
+  },
   "notes": {
     "minBiblePrayerPercent": 65,
     "minBiblePrayerDays": 21,
     "minConfessionPerTerm": 3,
     "minCommunionPerMonth": 2,
-    "maxMissingNotes": 3,
     "entryDaysBack": 1,
     "items": [
-      { "key": "gospel", "label": "الإنجيل" },
-      { "key": "morning", "label": "صلاة باكر" },
-      { "key": "sunset", "label": "صلاة الغروب" },
-      { "key": "sleep", "label": "صلاة النوم" },
-      { "key": "confession", "label": "الاعتراف" },
-      { "key": "communion", "label": "التناول" }
-    ]
+      {
+        "key": "gospel",
+        "label": "الإنجيل"
+      },
+      {
+        "key": "morning",
+        "label": "صلاة باكر"
+      },
+      {
+        "key": "sunset",
+        "label": "صلاة الغروب"
+      },
+      {
+        "key": "sleep",
+        "label": "صلاة النوم"
+      },
+      {
+        "key": "confession",
+        "label": "الاعتراف"
+      },
+      {
+        "key": "communion",
+        "label": "التناول"
+      }
+    ],
+    "maxMissingNoteMonths": 3
   },
   "work": {
     "components": [
-      { "key": "bible", "label": "مسابقات الكتاب المقدس", "weightPercent": 20, "maxScore": 100 },
-      { "key": "curriculum", "label": "مسابقات كتاب المنهج", "weightPercent": 20, "maxScore": 100 },
-      { "key": "lessonPrep", "label": "تحضير دروس الخدمة", "weightPercent": 20, "maxScore": 50 },
-      { "key": "recitation", "label": "تسميع جزء من صلاة باكر", "weightPercent": 20, "maxScore": 100 },
-      { "key": "coptic", "label": "اللغة القبطية", "weightPercent": 20, "maxScore": 100 }
+      {
+        "key": "bible",
+        "label": "مسابقات الكتاب المقدس",
+        "weightPercent": 20,
+        "maxScore": 100
+      },
+      {
+        "key": "curriculum",
+        "label": "مسابقات كتاب المنهج",
+        "weightPercent": 20,
+        "maxScore": 100
+      },
+      {
+        "key": "lessonPrep",
+        "label": "تحضير دروس الخدمة",
+        "weightPercent": 20,
+        "maxScore": 50
+      },
+      {
+        "key": "recitation",
+        "label": "تسميع جزء من صلاة باكر",
+        "weightPercent": 20,
+        "maxScore": 100
+      },
+      {
+        "key": "coptic",
+        "label": "اللغة القبطية",
+        "weightPercent": 20,
+        "maxScore": 100
+      }
     ],
     "bonusRules": [
-      { "untilMonth": 8, "bonusPercent": 6 },
-      { "untilMonth": 9, "bonusPercent": 2 },
-      { "untilMonth": 10, "bonusPercent": 0 },
-      { "untilMonth": 11, "bonusPercent": -2 },
-      { "untilMonth": 12, "bonusPercent": -10 }
+      {
+        "untilMonth": 8,
+        "bonusPercent": 6
+      },
+      {
+        "untilMonth": 9,
+        "bonusPercent": 2
+      },
+      {
+        "untilMonth": 10,
+        "bonusPercent": 0
+      },
+      {
+        "untilMonth": 11,
+        "bonusPercent": -2
+      },
+      {
+        "untilMonth": 12,
+        "bonusPercent": -10
+      }
     ],
     "extraRecitationBonusPercent": 5
   },
-  "studentCode": { "prefix": "KH", "sequenceDigits": 4, "randomLength": 3 },
+  "studentCode": {
+    "prefix": "KH",
+    "sequenceDigits": 4,
+    "randomLength": 3
+  },
   "terms": {
-    "firstTerm": { "fromMonth": 7, "toMonth": 12 },
-    "secondTerm": { "fromMonth": 1, "toMonth": 6 }
+    "firstTerm": {
+      "fromMonth": 7,
+      "toMonth": 12
+    },
+    "secondTerm": {
+      "fromMonth": 1,
+      "toMonth": 6
+    }
+  },
+  "lectureWeights": {
+    "attendancePercent": 25,
+    "questionsPercent": 25
   }
 }

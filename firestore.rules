@@ -15,7 +15,10 @@ service cloud.firestore {
     }
 
     function role() {
-      return request.auth.token.role != null ? request.auth.token.role : profile().role;
+      // الكلايم لو موجود، وإلا الدور من مستند users (النواة شغالة على المستند)
+      return request.auth.token.keys().hasAny(['role'])
+        ? request.auth.token.role
+        : profile().role;
     }
 
     function isRole(r) { return signedIn() && role() == r; }
@@ -33,6 +36,30 @@ service cloud.firestore {
     }
 
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // الإسناد: الخادم بيشوف دارس معيّن بس لو متسجل في servantIds بتاع الدارس
+    // أو في servantIds بتاع دفعته. غير كده ممنوع، حتى لو من نفس الدفعة.
+    function studentOf(studentId) {
+      return get(/databases/$(database)/documents/students/$(studentId)).data;
+    }
+
+    function servantAssigned(studentId) {
+      return isRole('servant') && (
+        request.auth.uid in studentOf(studentId).get('servantIds', []) ||
+        request.auth.uid in get(
+          /databases/$(database)/documents/batches/$(studentOf(studentId).batchId)
+        ).data.get('servantIds', [])
+      );
+    }
+
+    function assistantOfBatch(studentId) {
+      return isRole('assistant') && studentOf(studentId).batchId == profile().get('batchId', '');
+    }
+
+    /** مين يقدر يقرا بيانات دارس: القيادة، أو الخادم المسؤول، أو المساعد في نفس الدفعة. */
+    function canReadStudent(studentId) {
+      return isLeadership() || servantAssigned(studentId) || assistantOfBatch(studentId);
+    }
 
     function activeAccount() {
       return signedIn() && (request.auth.token.role != null || profile().status == 'active');
@@ -65,10 +92,8 @@ service cloud.firestore {
 
     // ---------------- students ----------------
     match /students/{studentId} {
-      allow read: if isLeadership() ||
-        (isRole('servant') || isRole('assistant')) &&
-          resource.data.batchId == profile().batchId ||
-        isRole('student') && profile().linkedId == studentId;
+      allow read: if canReadStudent(studentId) ||
+        (isRole('student') && profile().linkedId == studentId);
       allow create: if isStaff();
       allow update: if isStaff() &&
         request.resource.data.code == resource.data.code; // الكود ثابت
@@ -116,37 +141,40 @@ service cloud.firestore {
     }
 
     match /attendance/{recordId} {
-      allow read: if isServant() || isLeadership() ||
+      allow read: if canReadStudent(resource.data.studentId) ||
         (isRole('student') && resource.data.studentId == profile().linkedId);
-      allow create: if isServant();
+      allow create: if isLeadership() || servantAssigned(request.resource.data.studentId);
       // التعديل بعد ٤٨ ساعة من التسجيل للأمين بس، وكل تعديل بيتسجل في سجل الأحداث
-      allow update: if isServant() &&
-        (request.time.toMillis() - resource.data.recordedAt.toMillis() < 172800000 ||
-         isLeadership());
+      allow update: if (isLeadership() ||
+        (servantAssigned(resource.data.studentId) &&
+         request.time.toMillis() - resource.data.recordedAt.toMillis() < 172800000)) &&
+        request.resource.data.studentId == resource.data.studentId;
       allow delete: if isRole('developer');
     }
 
     // ---------------- النوتة الروحية ----------------
     match /spiritualNotes/{noteId} {
-      allow read: if isServant() || (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow read: if canReadStudent(resource.data.studentId) ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
       allow create: if (isRole('student') && request.resource.data.studentId == profile().linkedId &&
           request.resource.data.dayTs <= request.time &&
           request.resource.data.dayTs >= request.time - duration.value(2, 'd'))
-        || isServant();
+        || isLeadership() || servantAssigned(request.resource.data.studentId);
       allow update: if
         (isRole('student') && resource.data.studentId == profile().linkedId &&
           resource.data.status != 'reviewed' &&
           request.resource.data.studentId == resource.data.studentId &&
           request.resource.data.dayTs <= request.time &&
           request.resource.data.dayTs >= request.time - duration.value(2, 'd'))
-        || isServant();
+        || isLeadership() || servantAssigned(request.resource.data.studentId);
       allow delete: if isRole('developer');
     }
 
     // ---------------- أعمال السنة والامتحانات ----------------
     match /workScores/{id} {
-      allow read: if isServant() || (isRole('student') && resource.data.studentId == profile().linkedId);
-      allow write: if isServant();
+      allow read: if canReadStudent(resource.data.studentId) ||
+        (isRole('student') && resource.data.studentId == profile().linkedId);
+      allow write: if isLeadership() || servantAssigned(resource.data.studentId);
       allow delete: if isRole('developer');
     }
 

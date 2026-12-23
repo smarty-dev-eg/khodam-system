@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listBatches, listStudents } from '../lib/data';
+import { listAllAttendance, listBatches, listStudents } from '../lib/data';
 import type { Batch, Student } from '../lib/types';
+import { useSettings } from '../lib/settings';
+import { summarizeAttendance } from '../lib/attendance';
+import type { AttendanceRecord } from '../lib/types';
 
 const STATUS_LABEL: Record<Student['status'], string> = {
   active: 'منتظم',
@@ -15,20 +18,37 @@ export default function Students() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [q, setQ] = useState('');
   const [batchFilter, setBatchFilter] = useState('');
+  const [attendance, setAttendance] = useState<Record<string, AttendanceRecord[]>>({});
+  const { settings } = useSettings();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([listStudents(), listBatches()])
-      .then(([s, b]) => {
+    Promise.all([listStudents(), listBatches(), listAllAttendance()])
+      .then(([s, b, records]) => {
         setStudents(s);
         setBatches(b);
+        const grouped: Record<string, AttendanceRecord[]> = {};
+        for (const rec of records) {
+          const row = rec as unknown as AttendanceRecord;
+          if (!row.studentId) continue;
+          (grouped[row.studentId] ??= []).push(row);
+        }
+        setAttendance(grouped);
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
 
   const batchName = (id: string) => batches.find((b) => b.id === id)?.name ?? id;
+
+  /** نسبة الحضور على السبتات المسجّلة بس — مفيش أهلية ولا نجاح/رسوب هنا. */
+  const percentFor = (studentId: string) => {
+    const records = attendance[studentId] ?? [];
+    if (!settings || records.length === 0) return '—';
+    const summary = summarizeAttendance(records, settings, records.length);
+    return `${summary.percent}% · ${records.length} سبت`;
+  };
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -97,6 +117,7 @@ export default function Students() {
                 <th>الاسم</th>
                 <th>الكود</th>
                 <th>الدفعة</th>
+                <th>الحضور</th>
                 <th>الحالة</th>
                 <th></th>
               </tr>
@@ -110,6 +131,7 @@ export default function Students() {
                   </td>
                   <td>{s.code}</td>
                   <td>{batchName(s.batchId)}</td>
+                  <td>{percentFor(s.id)}</td>
                   <td>
                     <span className={`badge${s.status === 'active' ? '' : ' neutral'}`}>
                       {STATUS_LABEL[s.status]}

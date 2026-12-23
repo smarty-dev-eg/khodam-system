@@ -100,6 +100,17 @@ export default function SettingsView() {
             onChange={(v) => patch((d) => (d.attendanceWeights.questionsPercent = v))}
           />
           <Num
+            label="حضور المحاضرة الواحدة %"
+            value={draft.lectureWeights?.attendancePercent ?? 0}
+            onChange={(v) => patch((d) => (d.lectureWeights.attendancePercent = v))}
+            hint="٥٠/٥٠ على المحاضرتين: كل محاضرة ٢٥ حضور + ٢٥ أسئلة"
+          />
+          <Num
+            label="أسئلة المحاضرة الواحدة %"
+            value={draft.lectureWeights?.questionsPercent ?? 0}
+            onChange={(v) => patch((d) => (d.lectureWeights.questionsPercent = v))}
+          />
+          <Num
             label="درجة الأسئلة العظمى لكل سبت"
             value={draft.questionsMaxScore}
             onChange={(v) => patch((d) => (d.questionsMaxScore = v))}
@@ -223,9 +234,10 @@ export default function SettingsView() {
             onChange={(v) => patch((d) => (d.notes.minCommunionPerMonth = v))}
           />
           <Num
-            label="أقصى عدد نواقص قبل الحرمان"
-            value={draft.notes.maxMissingNotes}
-            onChange={(v) => patch((d) => (d.notes.maxMissingNotes = v))}
+            label="عدد شهور من غير نوتة قبل الحرمان"
+            value={draft.notes.maxMissingNoteMonths ?? 3}
+            onChange={(v) => patch((d) => (d.notes.maxMissingNoteMonths = v))}
+            hint="النوتة شهرية: الحرمان بعد ٣ شهور متتابعة من غير تسليم"
           />
           <Num
             label="أيام الرجوع للتسجيل"

@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { createStudent, getStudent, listBatches, updateStudent } from '../lib/data';
+import {
+  createStudent,
+  getStudent,
+  listAllAttendance,
+  listBatches,
+  listServants,
+  updateStudent,
+} from '../lib/data';
 import { useSettings } from '../lib/settings';
-import type { Batch, Student } from '../lib/types';
+import { summarizeAttendance } from '../lib/attendance';
+import type { AttendanceRecord, Batch, Student } from '../lib/types';
 
 export default function StudentEditor() {
   const { id } = useParams();
@@ -20,9 +28,21 @@ export default function StudentEditor() {
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Student['status']>('active');
   const [code, setCode] = useState('');
+  const [servants, setServants] = useState<{ uid: string; name: string; email: string }[]>([]);
+  const [servantIds, setServantIds] = useState<string[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+
+  useEffect(() => {
+    listServants().then(setServants).catch(() => undefined);
+    if (id) {
+      listAllAttendance()
+        .then((rows) => setAttendance(rows.filter((r) => r.studentId === id) as unknown as AttendanceRecord[]))
+        .catch(() => undefined);
+    }
+  }, [id]);
 
   useEffect(() => {
     listBatches().then((b) => {
@@ -39,6 +59,7 @@ export default function StudentEditor() {
           setBatchId(s.batchId);
           setStatus(s.status);
           setCode(s.code);
+          setServantIds(s.servantIds ?? []);
         })
         .catch((e: Error) => setError(e.message));
     }
@@ -56,7 +77,7 @@ export default function StudentEditor() {
         if (password.length < 6) throw new Error('كلمة السر لازم ٦ حروف على الأقل.');
         if (!batchId) throw new Error('اختار الدفعة.');
         const created = await createStudent(
-          { name, email, phone, batchId, password },
+          { name, email, phone, batchId, password, servantIds },
           settings,
           { uid: profile.uid, name: profile.name },
         );
@@ -66,7 +87,7 @@ export default function StudentEditor() {
       } else if (id) {
         await updateStudent(
           id,
-          { name: name.trim(), email: email.trim(), phone: phone.trim(), batchId, status },
+          { name: name.trim(), email: email.trim(), phone: phone.trim(), batchId, status, servantIds },
           profile.uid,
         );
         setSaved('اتحفظت التعديلات.');
@@ -93,6 +114,24 @@ export default function StudentEditor() {
       {!isNew && code && (
         <div className="note">
           الكود الشخصي: <b>{code}</b> — ثابت ومش بيتغير بعد الإنشاء.
+        </div>
+      )}
+
+      {!isNew && settings && attendance.length > 0 && (
+        <div className="card card-flat">
+          <h3>نسبة الحضور</h3>
+          <p className="muted" style={{ marginBottom: 6 }}>
+            محسوبة على السبتات المسجّلة ({attendance.length} سبت) — مش أهلية ولا نتيجة.
+          </p>
+          <div className="row">
+            <span className="badge">
+              {summarizeAttendance(attendance, settings, attendance.length).percent}%
+            </span>
+            <span className="muted">
+              غياب {summarizeAttendance(attendance, settings, attendance.length).absentUnits} وحدة ·{' '}
+              {summarizeAttendance(attendance, settings, attendance.length).fullAbsences} سبت كامل
+            </span>
+          </div>
         </div>
       )}
 
@@ -134,6 +173,35 @@ export default function StudentEditor() {
           {batches.length === 0 && (
             <div className="hint">مفيش دفعات. شغّل سكربت seed عشان ينزل الدفعات الافتراضية.</div>
           )}
+        </div>
+
+        <div className="field">
+          <label>الخدام المسؤولين عن الدارس</label>
+          {servants.length === 0 ? (
+            <div className="hint">
+              مفيش حسابات خدام لسه. الخادم غير المسؤول هنا مش هيقدر يفتح حضور الدارس أو نوتته.
+            </div>
+          ) : (
+            <div className="servant-picker">
+              {servants.map((sv) => (
+                <label key={sv.uid} className="servant-option">
+                  <input
+                    type="checkbox"
+                    checked={servantIds.includes(sv.uid)}
+                    onChange={(e) =>
+                      setServantIds((prev) =>
+                        e.target.checked ? [...prev, sv.uid] : prev.filter((x) => x !== sv.uid),
+                      )
+                    }
+                  />
+                  <span>{sv.name || sv.email}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="hint">
+            القواعد بتسمح للخادم يقرا حضور ونوتة الدارسين المسندين له بس.
+          </div>
         </div>
 
         {isNew ? (

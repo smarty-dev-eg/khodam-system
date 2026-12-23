@@ -42,6 +42,8 @@ export interface Student {
   batchId: string;
   status: StudentStatus;
   joinedTermId?: string;
+  /** الخدام المسؤولين عن الدارس ده (uid) — القواعد بتعتمد عليهم في القراءة */
+  servantIds?: string[];
   createdAt?: unknown;
   createdBy?: string;
   updatedAt?: unknown;

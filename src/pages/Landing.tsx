@@ -239,7 +239,7 @@ export default function Landing() {
                   <li>الإنجيل والصلاة {settings.notes.minBiblePrayerPercent}% على الأقل، وبحد أدنى {settings.notes.minBiblePrayerDays} يوم في الشهر.</li>
                   <li>الاعتراف {settings.notes.minConfessionPerTerm} مرات في الترم.</li>
                   <li>التناول {settings.notes.minCommunionPerMonth} مرات على الأقل كل شهر.</li>
-                  <li>{settings.notes.maxMissingNotes} مرات من غير نوتة ← حرمان من امتحان الترم.</li>
+                  <li>{settings.notes.maxMissingNoteMonths} شهور من غير نوتة ← حرمان من امتحان الترم.</li>
                 </ul>
               </div>
               <div className="card">

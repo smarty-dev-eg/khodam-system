@@ -46,6 +46,21 @@ export async function getStudent(id: string): Promise<Student | null> {
   return snap.exists() ? ({ id: snap.id, ...(snap.data() as Omit<Student, 'id'>) }) : null;
 }
 
+/** الخدام المسجلين، لعرضهم في إسناد الدارسين. */
+export async function listServants(): Promise<{ uid: string; name: string; email: string }[]> {
+  const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'servant')));
+  return snap.docs.map((d) => {
+    const data = d.data() as { name?: string; email?: string };
+    return { uid: d.id, name: data.name ?? '', email: data.email ?? '' };
+  });
+}
+
+/** كل سجلات الحضور — بتتحسب منها نسبة الحضور في قوايم الدارسين. */
+export async function listAllAttendance(): Promise<AttendanceRow[]> {
+  const snap = await getDocs(collection(db, 'attendance'));
+  return snap.docs.map((d) => ({ ...(d.data() as Record<string, unknown>), id: d.id } as AttendanceRow));
+}
+
 export async function listBatches(): Promise<Batch[]> {
   const snap = await getDocs(query(collection(db, 'batches'), orderBy('name')));
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Batch, 'id'>) }));
@@ -62,6 +77,7 @@ export interface NewStudentInput {
   phone?: string;
   batchId: string;
   password: string; // كلمة سر مبدئية لحساب الدخول
+  servantIds?: string[];
 }
 
 /** إضافة دارس: كود فريد + مستند دارس + حساب دخول + مستند users بدوره. */
@@ -79,6 +95,7 @@ export async function createStudent(
     email: input.email.trim(),
     phone: input.phone?.trim() || '',
     batchId: input.batchId,
+    servantIds: input.servantIds ?? [],
     status: 'active',
     createdAt: serverTimestamp(),
     createdBy: actor.uid,
@@ -99,7 +116,7 @@ export async function createStudent(
 
 export async function updateStudent(
   id: string,
-  patch: Partial<Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status'>>,
+  patch: Partial<Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status' | 'servantIds'>>,
   actorUid: string,
 ): Promise<void> {
   await updateDoc(doc(db, 'students', id), {

@@ -44,6 +44,8 @@ export interface Settings {
   lecturesPerSession: number;
   lateRules: LateRule[];
   attendanceWeights: { attendancePercent: number; questionsPercent: number };
+  /** نصيب المحاضرة الواحدة: ٢٥ حضور + ٢٥ أسئلة، فالمحاضرة الأولى ٥٠٪ والتانية ٥٠٪ */
+  lectureWeights: { attendancePercent: number; questionsPercent: number };
   questionsMaxScore: number;
   thresholds: { attendancePercent: number; workPercent: number };
   absenceLimits: { scattered: number; consecutive: number };
@@ -52,7 +54,8 @@ export interface Settings {
     minBiblePrayerDays: number;
     minConfessionPerTerm: number;
     minCommunionPerMonth: number;
-    maxMissingNotes: number;
+    /** عدد الشهور اللي من غير نوتة قبل الحرمان */
+    maxMissingNoteMonths: number;
     entryDaysBack: number;
     items: NoteItem[];
   };

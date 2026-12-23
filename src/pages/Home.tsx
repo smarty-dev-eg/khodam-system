@@ -69,7 +69,7 @@ export default function Home() {
                 <ul className="muted" style={{ paddingInlineStart: 18, margin: 0 }}>
                   <li>الإنجيل والصلاة {settings.notes.minBiblePrayerPercent}% على الأقل.</li>
                   <li>بحد أدنى {settings.notes.minBiblePrayerDays} يوم في الشهر.</li>
-                  <li>{settings.notes.maxMissingNotes} نواقص ← حرمان من الامتحان.</li>
+                  <li>{settings.notes.maxMissingNoteMonths} شهور من غير نوتة ← حرمان من الامتحان.</li>
                 </ul>
               ) : (
                 <p className="muted">الإعدادات لسه بتتحمل.</p>

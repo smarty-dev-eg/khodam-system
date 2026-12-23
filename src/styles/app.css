@@ -309,3 +309,19 @@ footer.site { padding: 24px 0 40px; color: var(--ink-soft); font-size: 0.82rem; 
   h1 { font-size: 1.4rem; }
   .hero h1 { font-size: 1.5rem; }
 }
+
+/* ---------- إسناد الخدام ---------- */
+.servant-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.servant-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-weight: 500;
+  font-size: 0.86rem;
+  margin-bottom: 0;
+  background: var(--surface);
+}
+.servant-option input { width: 18px; height: 18px; min-height: 18px; accent-color: var(--teal); }
