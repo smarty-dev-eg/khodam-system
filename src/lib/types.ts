@@ -39,6 +39,10 @@ export interface Student {
   name: string;
   email: string;
   phone?: string;
+  /** الرقم التسلسلي في سجلات الخدمة (اختياري) */
+  serialNumber?: string;
+  /** الدياكونية (اختياري) */
+  deaconry?: string;
   batchId: string;
   status: StudentStatus;
   joinedTermId?: string;

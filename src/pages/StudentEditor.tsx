@@ -24,6 +24,8 @@ export default function StudentEditor() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+  const [deaconry, setDeaconry] = useState('');
   const [batchId, setBatchId] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState<Student['status']>('active');
@@ -56,6 +58,8 @@ export default function StudentEditor() {
           setName(s.name);
           setEmail(s.email);
           setPhone(s.phone ?? '');
+          setSerialNumber(s.serialNumber ?? '');
+          setDeaconry(s.deaconry ?? '');
           setBatchId(s.batchId);
           setStatus(s.status);
           setCode(s.code);
@@ -77,7 +81,7 @@ export default function StudentEditor() {
         if (password.length < 6) throw new Error('كلمة السر لازم ٦ حروف على الأقل.');
         if (!batchId) throw new Error('اختار الدفعة.');
         const created = await createStudent(
-          { name, email, phone, batchId, password, servantIds },
+          { name, email, phone, serialNumber, deaconry, batchId, password, servantIds },
           settings,
           { uid: profile.uid, name: profile.name },
         );
@@ -87,7 +91,16 @@ export default function StudentEditor() {
       } else if (id) {
         await updateStudent(
           id,
-          { name: name.trim(), email: email.trim(), phone: phone.trim(), batchId, status, servantIds },
+          {
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            serialNumber: serialNumber.trim(),
+            deaconry: deaconry.trim(),
+            batchId,
+            status,
+            servantIds,
+          },
           profile.uid,
         );
         setSaved('اتحفظت التعديلات.');
@@ -160,6 +173,26 @@ export default function StudentEditor() {
             onChange={(e) => setPhone(e.target.value)}
           />
         </div>
+        <div className="grid two">
+          <div className="field">
+            <label htmlFor="serial">الرقم التسلسلي (اختياري)</label>
+            <input
+              id="serial"
+              value={serialNumber}
+              onChange={(e) => setSerialNumber(e.target.value)}
+              placeholder="من سجلات الخدمة"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="deaconry">الدياكونية (اختياري)</label>
+            <input
+              id="deaconry"
+              value={deaconry}
+              onChange={(e) => setDeaconry(e.target.value)}
+            />
+          </div>
+        </div>
+
         <div className="field">
           <label htmlFor="batch">الدفعة</label>
           <select id="batch" value={batchId} onChange={(e) => setBatchId(e.target.value)} required>

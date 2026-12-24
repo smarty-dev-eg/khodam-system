@@ -42,10 +42,19 @@ export default function Home() {
               {student && <span className="badge">{student.code}</span>}
             </div>
             {student ? (
-              <p className="muted" style={{ marginTop: 8, marginBottom: 0 }}>
-                {student.name} · {student.email}
-                {student.phone ? ` · ${student.phone}` : ''}
-              </p>
+              <>
+                <p className="muted" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {student.name} · {student.email}
+                  {student.phone ? ` · ${student.phone}` : ''}
+                </p>
+                {(student.serialNumber || student.deaconry) && (
+                  <p className="muted" style={{ margin: '4px 0 0' }}>
+                    {student.serialNumber ? `الرقم التسلسلي: ${student.serialNumber}` : ''}
+                    {student.serialNumber && student.deaconry ? ' · ' : ''}
+                    {student.deaconry ? `الدياكونية: ${student.deaconry}` : ''}
+                  </p>
+                )}
+              </>
             ) : (
               <p className="muted">جاري تحميل بيانات الملف…</p>
             )}

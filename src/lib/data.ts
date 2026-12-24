@@ -75,6 +75,8 @@ export interface NewStudentInput {
   name: string;
   email: string;
   phone?: string;
+  serialNumber?: string;
+  deaconry?: string;
   batchId: string;
   password: string; // كلمة سر مبدئية لحساب الدخول
   servantIds?: string[];
@@ -94,6 +96,8 @@ export async function createStudent(
     name: input.name.trim(),
     email: input.email.trim(),
     phone: input.phone?.trim() || '',
+    serialNumber: input.serialNumber?.trim() || '',
+    deaconry: input.deaconry?.trim() || '',
     batchId: input.batchId,
     servantIds: input.servantIds ?? [],
     status: 'active',
@@ -116,7 +120,9 @@ export async function createStudent(
 
 export async function updateStudent(
   id: string,
-  patch: Partial<Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status' | 'servantIds'>>,
+  patch: Partial<
+    Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status' | 'servantIds' | 'serialNumber' | 'deaconry'>
+  >,
   actorUid: string,
 ): Promise<void> {
   await updateDoc(doc(db, 'students', id), {
