@@ -55,7 +55,7 @@ export default function Landing() {
       }
     >
       <section className="hero public-hero">
-        <div className="public-cross">
+        <div className="public-cross" style={{ display: 'flex', justifyContent: 'center' }}>
           <CopticCross size={46} title="صليب قبطي" />
         </div>
         <h1>

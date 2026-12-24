@@ -24,3 +24,20 @@ a:hover, a:focus { text-decoration: none; }
 
 /* حقول التاريخ: بلا أيقونة متصفح زائدة فوق الحقل */
 input[type='date'] { min-height: 44px; }
+
+/* ============================================================
+   ضبط تخطيط على الهاتف (بلا ألوان ولا مكوّنات جديدة):
+   خانة البحث في الهيدر مالهاش زر فتح على الهاتف في ورقة V4 (زر
+   quick-search-toggle) — فبنخفي الخانة بدل ما تظهر صندوق فاضي بإطار.
+   ============================================================ */
+@media (max-width: 768px) {
+  .header-user-tools .quick-search-wrap { display: none; }
+}
+
+/* خط الرموز التعبيرية: ورقة V4 بتضبط خط النظام على كل عنصر، وأيقونات
+   التنقل والبطاقات إيموجي — الفallback ده بيمنع ظهورها مربعات. */
+.nav-item .icon, .row .dot, .card-title .icon, .stat .icon, .vision-card .icon,
+.state-box-icon, .mobile-nav-icon, .quick-search-ico, .notif-bell-btn,
+.header-logout-btn span[aria-hidden] {
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI', Tahoma, sans-serif;
+}
