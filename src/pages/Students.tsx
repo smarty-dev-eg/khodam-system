@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { listAllAttendance, listBatches, listStudents } from '../lib/data';
 import type { Batch, Student } from '../lib/types';
 import { useSettings } from '../lib/settings';
@@ -13,10 +13,18 @@ const STATUS_LABEL: Record<Student['status'], string> = {
   graduated: 'خريج',
 };
 
+const STATUS_CHIP: Record<Student['status'], string> = {
+  active: 'chip ok',
+  listener: 'chip warn',
+  withdrawn: 'chip bad',
+  graduated: 'chip navy',
+};
+
 export default function Students() {
+  const [params] = useSearchParams();
   const [students, setStudents] = useState<Student[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [batchFilter, setBatchFilter] = useState('');
   const [attendance, setAttendance] = useState<Record<string, AttendanceRecord[]>>({});
   const { settings } = useSettings();
@@ -39,6 +47,11 @@ export default function Students() {
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  // البحث السريع في الهيدر بيوصل هنا بـ ?q=
+  useEffect(() => {
+    setQ(params.get('q') ?? '');
+  }, [params]);
 
   const batchName = (id: string) => batches.find((b) => b.id === id)?.name ?? id;
 
@@ -66,88 +79,123 @@ export default function Students() {
   }, [students, q, batchFilter]);
 
   return (
-    <div className="stack">
-      <div className="spread">
+    <>
+      <div className="page-head">
         <div>
           <h1>الدارسين</h1>
-          <p className="muted">{students.length} دارس مسجل في النظام</p>
+          <p className="sub">{students.length} دارس مسجل في النظام</p>
         </div>
-        <Link className="btn btn-primary btn-sm" to="/app/students/new">
-          + دارس جديد
-        </Link>
+        <div className="acts">
+          <Link className="btn btn-primary" to="/app/students/new">
+            + دارس جديد
+          </Link>
+        </div>
       </div>
 
-      <div className="card card-flat">
-        <div className="field" style={{ marginBottom: 8 }}>
+      <div className="toolbar">
+        <label className="search">
+          <span aria-hidden="true">🔍</span>
           <input
             type="search"
             placeholder="بحث بالاسم أو الكود أو البريد أو التليفون"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label="بحث في الدارسين"
           />
+        </label>
+        <div className="toolbar-filters">
+          <select
+            className="filter-select"
+            value={batchFilter}
+            onChange={(e) => setBatchFilter(e.target.value)}
+            aria-label="الدفعة"
+          >
+            <option value="">كل الدفعات</option>
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <span className="lbl">
+            {filtered.length} من {students.length}
+          </span>
         </div>
-        <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)}>
-          <option value="">كل الدفعات</option>
-          {batches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
       </div>
 
-      {error && <div className="note danger">{error}</div>}
-      {loading && <p className="muted">جاري التحميل…</p>}
+      {error && <div className="danger-msg">{error}</div>}
+      {loading && (
+        <div className="loading-state-box">
+          <div className="state-box-icon">⏳</div>
+          <p>جاري التحميل…</p>
+        </div>
+      )}
 
       {!loading && filtered.length === 0 && (
-        <div className="card">
-          <p className="muted" style={{ marginBottom: 0 }}>
+        <div className="empty-state-box">
+          <div className="state-box-icon">👥</div>
+          <h4>{students.length === 0 ? 'مفيش دارسين مسجلين لسه' : 'مفيش نتائج مطابقة'}</h4>
+          <p>
             {students.length === 0
-              ? 'مفيش دارسين مسجلين لسه. ابدأ بإضافة دارس أو استخدم سكربت الاستيراد.'
-              : 'مفيش نتائج مطابقة للبحث.'}
+              ? 'ابدأ بإضافة دارس أو استخدم سكربت الاستيراد.'
+              : 'جرّب كلمة تانية أو غيّر الدفعة.'}
           </p>
+          {students.length === 0 && (
+            <Link className="btn btn-primary btn-sm" to="/app/students/new">
+              + دارس جديد
+            </Link>
+          )}
         </div>
       )}
 
       {filtered.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم</th>
-                <th>الكود</th>
-                <th>الدفعة</th>
-                <th>الحضور</th>
-                <th>الحالة</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    <div>{s.name}</div>
-                    <div className="muted" style={{ fontSize: '0.76rem' }}>{s.email}</div>
-                  </td>
-                  <td>{s.code}</td>
-                  <td>{batchName(s.batchId)}</td>
-                  <td>{percentFor(s.id)}</td>
-                  <td>
-                    <span className={`badge${s.status === 'active' ? '' : ' neutral'}`}>
-                      {STATUS_LABEL[s.status]}
-                    </span>
-                  </td>
-                  <td>
-                    <Link className="btn btn-sm" to={`/app/students/${s.id}`}>
-                      تعديل
-                    </Link>
-                  </td>
+        <div className="card">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>الكود</th>
+                  <th>الدفعة</th>
+                  <th>الحضور</th>
+                  <th>الحالة</th>
+                  <th style={{ width: '1%' }}> </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((s) => (
+                  <tr key={s.id}>
+                    <td data-label="الاسم">
+                      <div className="staff-name">{s.name}</div>
+                      <div className="staff-sub">{s.email}</div>
+                    </td>
+                    <td data-label="الكود">
+                      <span className="code-badge">{s.code}</span>
+                    </td>
+                    <td data-label="الدفعة">{batchName(s.batchId)}</td>
+                    <td data-label="الحضور">{percentFor(s.id)}</td>
+                    <td data-label="الحالة">
+                      <span className={STATUS_CHIP[s.status]}>{STATUS_LABEL[s.status]}</span>
+                    </td>
+                    <td data-label="إجراءات">
+                      <div className="table-actions">
+                        <Link
+                          className="btn-icon"
+                          to={`/app/students/${s.id}`}
+                          title="تعديل بيانات الدارس"
+                          aria-label={`تعديل ${s.name}`}
+                        >
+                          ✎
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

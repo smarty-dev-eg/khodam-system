@@ -1,20 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import {
-  createUserWithEmailAndPassword,
-  signOut,
-} from 'firebase/auth';
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  writeBatch,
-} from 'firebase/firestore';
+import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { useAuth } from '../lib/auth';
 import { LOGIN_TABS, ROLE_LABELS, type LoginTab, type Role } from '../lib/types';
 import CopticCross from '../components/CopticCross';
-import Ornament from '../components/Ornament';
+import PublicShell from '../components/PublicShell';
 
 /** كل تبويب بيقبل أنهي أدوار. المطور بيدخل من تبويب الأب الكاهن زي الخطة. */
 const TAB_ROLES: Record<LoginTab, Role[]> = {
@@ -73,25 +65,23 @@ function Bootstrap() {
   };
 
   return (
-    <div className="card">
-      <div className="login-head">
-        <CopticCross size={36} />
-        <div>
-          <span className="badge gold">أول تشغيل</span>
-          <h1 style={{ marginTop: 6 }}>إنشاء حساب المطور</h1>
-        </div>
+    <div className="login-box">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+        <CopticCross size={38} />
       </div>
-      <Ornament />
-      <p className="muted">
+      <h2>إنشاء حساب المطور</h2>
+      <p className="sub">أول تشغيل — مرة واحدة على النظام</p>
+      <div className="gold-line" style={{ margin: '0 auto 18px' }} />
+      <div className="info-msg">
         الحساب ده بيتعمل مرة واحدة على النظام، وبعد كده الشاشة دي بتقفل. من الحساب ده بتعمل حساب
         الأب الكاهن، ومنه باقي الفئات.
-      </p>
+      </div>
       <form onSubmit={submit}>
-        <div className="field">
+        <div className="form-group">
           <label htmlFor="b-name">الاسم</label>
           <input id="b-name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
-        <div className="field">
+        <div className="form-group">
           <label htmlFor="b-email">البريد الإلكتروني</label>
           <input
             id="b-email"
@@ -102,7 +92,7 @@ function Bootstrap() {
             required
           />
         </div>
-        <div className="field">
+        <div className="form-group">
           <label htmlFor="b-pass">كلمة السر</label>
           <input
             id="b-pass"
@@ -113,9 +103,9 @@ function Bootstrap() {
             minLength={8}
             required
           />
-          <div className="hint">٨ حروف على الأقل. خدها من مدير الباسوردز.</div>
+          <div className="footnote">٨ حروف على الأقل. خدها من مدير الباسوردز.</div>
         </div>
-        <div className="field">
+        <div className="form-group">
           <label htmlFor="b-confirm">تأكيد كلمة السر</label>
           <input
             id="b-confirm"
@@ -126,8 +116,8 @@ function Bootstrap() {
             required
           />
         </div>
-        {error && <div className="note danger" style={{ marginBottom: 12 }}>{error}</div>}
-        <button className="btn-primary btn-block" type="submit" disabled={busy}>
+        {error && <div className="danger-msg">{error}</div>}
+        <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
           {busy ? 'جاري الإنشاء…' : 'إنشاء الحساب والدخول'}
         </button>
       </form>
@@ -207,35 +197,29 @@ export default function Login() {
   const isStudent = tab === 'student';
 
   return (
-    <div className="wrap section">
-      <div className="spread" style={{ marginBottom: 18 }}>
-        <Link to="/" className="muted">
-          ← رجوع للصفحة الرئيسية
+    <PublicShell
+      nav={
+        <Link className="btn btn-outline btn-sm" to="/">
+          ← الرئيسية
         </Link>
-        <span className="badge">دخول</span>
-      </div>
-
+      }
+    >
       {firstRun === true ? (
         <Bootstrap />
       ) : (
-        <div className="card">
-          <div className="login-head">
-            <CopticCross size={34} />
-            <div>
-              <h1 style={{ marginTop: 0, marginBottom: 2 }}>تسجيل الدخول</h1>
-              <span className="muted" style={{ fontSize: '0.84rem' }}>
-                اختار فئتك، وبعدها بياناتك.
-              </span>
-            </div>
+        <div className="login-box">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+            <CopticCross size={38} />
           </div>
-          <Ornament />
+          <h2>تسجيل الدخول</h2>
+          <p className="sub">اختار فئتك، وبعدها بياناتك.</p>
 
-          <div className="tabs tabs-inline">
+          <div className="login-tabs">
             {LOGIN_TABS.map((t) => (
               <button
                 key={t.id}
                 type="button"
-                className={`tab${tab === t.id ? ' active' : ''}`}
+                className={tab === t.id ? 'active' : ''}
                 onClick={() => {
                   setTab(t.id);
                   setError(null);
@@ -246,12 +230,12 @@ export default function Login() {
             ))}
           </div>
 
-          <p className="muted" style={{ fontSize: '0.82rem' }}>
+          <p className="footnote" style={{ textAlign: 'center', marginBottom: 14 }}>
             {LOGIN_TABS.find((t) => t.id === tab)?.hint}
           </p>
 
           <form onSubmit={submit}>
-            <div className="field">
+            <div className="form-group">
               <label htmlFor="email">البريد الإلكتروني</label>
               <input
                 id="email"
@@ -265,7 +249,7 @@ export default function Login() {
             </div>
 
             {isStudent && (
-              <div className="field">
+              <div className="form-group">
                 <label htmlFor="code">الكود الشخصي</label>
                 <input
                   id="code"
@@ -275,11 +259,11 @@ export default function Login() {
                   autoComplete="off"
                   required
                 />
-                <div className="hint">الكود اللي أمين الخدمة سلمهولك وقت التسجيل.</div>
+                <div className="footnote">الكود اللي أمين الخدمة سلمهولك وقت التسجيل.</div>
               </div>
             )}
 
-            <div className="field">
+            <div className="form-group">
               <label htmlFor="password">كلمة السر</label>
               <input
                 id="password"
@@ -289,21 +273,21 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              {isStudent && <div className="hint">كلمة السر اللي اتسلمتلك مع الكود.</div>}
+              {isStudent && <div className="footnote">كلمة السر اللي اتسلمتلك مع الكود.</div>}
             </div>
 
-            {error && <div className="note danger" style={{ marginBottom: 12 }}>{error}</div>}
+            {error && <div className="danger-msg">{error}</div>}
 
-            <button className="btn-primary btn-block" type="submit" disabled={busy}>
+            <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
               {busy ? 'جاري الدخول…' : 'دخول'}
             </button>
           </form>
+
+          <p className="footnote" style={{ textAlign: 'center', marginTop: 16 }}>
+            الحسابات بتتعمل من أمين الخدمة أو الأب الكاهن. لو نسيت كلمة السر، كلّمهم.
+          </p>
         </div>
       )}
-
-      <p className="muted center" style={{ marginTop: 14 }}>
-        الحسابات بتتعمل من أمين الخدمة أو الأب الكاهن. لو نسيت كلمة السر، كلّمهم.
-      </p>
-    </div>
+    </PublicShell>
   );
 }

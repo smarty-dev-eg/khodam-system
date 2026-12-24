@@ -1,0 +1,194 @@
+/* eslint-disable */
+/**
+ * بديل Firebase لالتقاط الشاشات فقط (شاشات المراجعة البصرية).
+ * بيُستعمل عبر vite.screens.config.ts عن طريق alias، وعمره ما بيدخل بناء التطبيق.
+ */
+import { BASE_SETTINGS } from '../lib/setupData';
+
+const params = new URLSearchParams(window.location.search);
+const ROLE = params.get('role') ?? 'developer';
+const UID = `u-${ROLE}`;
+
+const USERS: Record<string, any> = {
+  developer: { uid: 'u-developer', email: 'dev@khodam.local', name: 'سامي', role: 'developer', status: 'active' },
+  priest: { uid: 'u-priest', email: 'abona@khodam.local', name: 'القمص يوحنا', role: 'priest', status: 'active' },
+  amin: { uid: 'u-amin', email: 'amin@khodam.local', name: 'مينا فايز', role: 'amin', status: 'active' },
+  servant: { uid: 'u-servant', email: 'servant@khodam.local', name: 'بيشوي سمير', role: 'servant', status: 'active' },
+  student: {
+    uid: 'u-student',
+    email: 'student@khodam.local',
+    name: 'مارك رامي',
+    role: 'student',
+    status: 'active',
+    linkedId: 's1',
+    batchId: 'batch-current',
+  },
+};
+
+const STUDENTS = [
+  { id: 's1', code: 'KH-27-0001-AB12', name: 'مارك رامي', email: 'mark@example.com', phone: '0100 123 4567', batchId: 'batch-current', status: 'active', serialNumber: '441', deaconry: 'إبصالتوس', servantIds: ['u-servant'] },
+  { id: 's2', code: 'KH-27-0002-CD34', name: 'أندرو ميلاد', email: 'andrew@example.com', phone: '0111 222 3333', batchId: 'batch-current', status: 'active', serialNumber: '442', deaconry: 'أغنسطس', servantIds: ['u-servant'] },
+  { id: 's3', code: 'KH-27-0003-EF56', name: 'كيرلس عماد', email: 'kirollos@example.com', phone: '0122 333 4444', batchId: 'batch-current', status: 'listener', serialNumber: '443', servantIds: [] },
+  { id: 's4', code: 'KH-27-0004-GH78', name: 'يوسف نبيل', email: 'youssef@example.com', phone: '0128 555 6666', batchId: 'batch-current', status: 'active', serialNumber: '444', deaconry: 'أناغنوستس', servantIds: ['u-servant'] },
+];
+
+const BATCHES = [{ id: 'batch-current', name: 'الدفعة الحالية', intakeTermId: '2027-T2', startBookId: 'book-1', servantIds: [] }];
+const SERVANTS = [{ id: 'u-servant', name: 'بيشوي سمير', email: 'servant@khodam.local', role: 'servant' }];
+
+const SESSIONS = [
+  { id: 'sess-1', offeringId: 'batch-current', date: '2026-12-19', status: 'held', lectures: [{ no: 1 }, { no: 2 }] },
+];
+
+const ATTENDANCE = [
+  { id: 'a1', studentId: 's1', sessionId: 'sess-1', date: '2026-12-19', arrivedAt: '18:00', lectures: [{ status: 'present', absenceUnits: 0, questionsScore: 10 }, { status: 'present', absenceUnits: 0, questionsScore: 9 }], questionsScore: 19, fullAbsence: false },
+  { id: 'a2', studentId: 's2', sessionId: 'sess-1', date: '2026-12-19', arrivedAt: '18:35', lectures: [{ status: 'present', absenceUnits: 0.25, questionsScore: 8 }, { status: 'present', absenceUnits: 0, questionsScore: 7 }], questionsScore: 15, fullAbsence: false },
+  { id: 'a3', studentId: 's4', sessionId: 'sess-1', date: '2026-12-19', arrivedAt: '', lectures: [{ status: 'absent', absenceUnits: 1, questionsScore: 0 }, { status: 'absent', absenceUnits: 1, questionsScore: 0 }], questionsScore: 0, fullAbsence: true },
+];
+
+const NOTE_ITEMS: Record<string, boolean> = {
+  bible: true,
+  prayer: true,
+  confession: false,
+  communion: true,
+};
+
+const NOTES = [
+  { id: 's1_2026-12-23', studentId: 's1', studentName: 'مارك رامي', date: '2026-12-23', items: NOTE_ITEMS, note: 'قرأت إنجيل يوحنا الأصحاح ٣ و٤، وصليت باكر.', status: 'submitted' },
+  { id: 's2_2026-12-22', studentId: 's2', studentName: 'أندرو ميلاد', date: '2026-12-22', items: { bible: true, prayer: false, confession: true, communion: true }, note: '', status: 'submitted' },
+  { id: 's1_2026-12-20', studentId: 's1', studentName: 'مارك رامي', date: '2026-12-20', items: NOTE_ITEMS, status: 'reviewed' },
+  { id: 's1_2026-12-18', studentId: 's1', studentName: 'مارك رامي', date: '2026-12-18', items: NOTE_ITEMS, status: 'submitted' },
+];
+
+const OFFERINGS = [{ id: 'batch-current', batchId: 'batch-current', termId: '2026-T1', bookId: 'book-1' }];
+
+const COLLECTIONS: Record<string, any[]> = {
+  students: STUDENTS,
+  batches: BATCHES,
+  attendance: ATTENDANCE,
+  sessions: SESSIONS,
+  offerings: OFFERINGS,
+  spiritualNotes: NOTES,
+  terms: [{ id: '2026-T1', name: 'الترم الأول ٢٠٢٦', startDate: '2026-07-01', endDate: '2026-12-31' }],
+  books: [{ id: 'book-1', number: 1, title: 'الكتاب الأول' }],
+};
+
+const DOCS: Record<string, any> = {
+  ['users/' + UID]: USERS[ROLE] ?? USERS.developer,
+  'settings/system': BASE_SETTINGS,
+};
+
+function docPath(segments: string[]) {
+  return segments.join('/');
+}
+
+export function initializeApp() {
+  return {};
+}
+export function deleteApp() {
+  return Promise.resolve();
+}
+export function getAuth() {
+  return { currentUser: USERS[ROLE] ?? null };
+}
+export function connectAuthEmulator() {}
+export function connectFirestoreEmulator() {}
+export function initializeFirestore() {
+  return {};
+}
+export function persistentLocalCache() {
+  return {};
+}
+export const browserLocalPersistence = {};
+export function setPersistence() {
+  return Promise.resolve();
+}
+export function onAuthStateChanged(_auth: unknown, cb: (u: any) => void) {
+  const user = ROLE === 'anon' ? null : USERS[ROLE] ?? USERS.developer;
+  setTimeout(() => cb(user), 30);
+  return () => undefined;
+}
+export function signInWithEmailAndPassword() {
+  return Promise.resolve({ user: USERS[ROLE] });
+}
+export function createUserWithEmailAndPassword() {
+  return Promise.resolve({ user: USERS[ROLE] });
+}
+export function signOut() {
+  return Promise.resolve();
+}
+
+export function doc(_db: unknown, ...path: string[]) {
+  return { __doc: docPath(path) };
+}
+export function collection(_db: unknown, name: string) {
+  return { __col: name };
+}
+export function query(base: any, ...clauses: any[]) {
+  return { ...base, __clauses: clauses };
+}
+export function where(field: string, op: string, value: any) {
+  return { __where: { field, op, value } };
+}
+export function orderBy(field: string, dir: string) {
+  return { __order: { field, dir } };
+}
+export function limit(n: number) {
+  return { __limit: n };
+}
+
+function applyClauses(rows: any[], clauses: any[] = []) {
+  let out = [...rows];
+  for (const c of clauses) {
+    if (c?.__where) {
+      const { field, op, value } = c.__where;
+      out = out.filter((r) => (op === '==' ? r[field] === value : true));
+    }
+  }
+  for (const c of clauses) {
+    if (c?.__order) {
+      const { field, dir } = c.__order;
+      out.sort((a, b) => (a[field] > b[field] ? 1 : a[field] < b[field] ? -1 : 0) * (dir === 'desc' ? -1 : 1));
+    }
+  }
+  return out;
+}
+
+export async function getDocs(ref: any) {
+  const name = ref?.__col ?? '';
+  const rows = applyClauses(COLLECTIONS[name] ?? [], ref?.__clauses ?? []);
+  return {
+    empty: rows.length === 0,
+    docs: rows.map((r) => ({ id: r.id, data: () => r })),
+    forEach: (fn: any) => rows.forEach((r) => fn({ id: r.id, data: () => r })),
+  };
+}
+
+export async function getDoc(ref: any) {
+  const path = ref?.__doc ?? '';
+  const found = DOCS[path] ?? (params.has('bootstrap') && path === 'meta/bootstrap' ? { uid: 'u-developer' } : undefined);
+  return {
+    exists: () => Boolean(found),
+    id: path.split('/').pop(),
+    data: () => found,
+  };
+}
+
+export async function setDoc() {}
+export async function updateDoc() {}
+export async function addDoc() {
+  return { id: 'mock-id' };
+}
+export async function deleteDoc() {}
+export function writeBatch() {
+  return { set() {}, commit: () => Promise.resolve() };
+}
+export function runTransaction(_db: unknown, fn: any) {
+  return fn({ get: async () => ({ exists: () => false, data: () => ({}) }), set() {} });
+}
+export function serverTimestamp() {
+  return new Date();
+}
+export const Timestamp = {
+  fromDate: (d: Date) => ({ toDate: () => d }),
+  now: () => ({ toDate: () => new Date() }),
+};

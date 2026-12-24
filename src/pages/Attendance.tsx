@@ -213,162 +213,235 @@ export default function Attendance() {
 
   if (!settings) {
     return (
-      <div className="card">
-        <h1>الإعدادات لسه مش متظبطة</h1>
-        <p className="muted">
-          شاشة الحضور بتحسب من إعدادات الترم، فمحتاجة تهيئة أولى الأول.
-        </p>
-        <Link className="btn btn-primary" to="/app/setup">
-          افتح تهيئة النظام
-        </Link>
-        {settingsError && <p className="muted" style={{ marginTop: 10, fontSize: '0.8rem' }}>{settingsError}</p>}
-      </div>
+      <>
+        <div className="page-head">
+          <div>
+            <h1>حضور السبت</h1>
+            <p className="sub">الشاشة بتحسب من إعدادات الترم</p>
+          </div>
+        </div>
+        <div className="empty-state-box">
+          <div className="state-box-icon">⚙️</div>
+          <h4>الإعدادات لسه مش متظبطة</h4>
+          <p>شاشة الحضور بتحسب من إعدادات الترم، فمحتاجة تهيئة أولى الأول.</p>
+          <Link className="btn btn-primary" to="/app/setup">
+            افتح تهيئة النظام
+          </Link>
+          {settingsError && <div className="error-state-detail">{settingsError}</div>}
+        </div>
+      </>
     );
   }
 
+  const setRow = (id: string, patch: Partial<RowState>) =>
+    setRows((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+
   return (
-    <div className="stack">
-      <div>
-        <h1>حضور السبت</h1>
-        <p className="muted">
-          بداية اليوم {settings.sessionStartTime} · {lectureCount} محاضرات · كل محاضرة{' '}
-          {settings.lectureWeights.attendancePercent} حضور + {settings.lectureWeights.questionsPercent}{' '}
-          أسئلة · أسئلة المحاضرة من {settings.questionsMaxScore}
-        </p>
-      </div>
-
-      <div className="card card-flat">
-        <div className="grid two">
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label htmlFor="offering">الدفعة</label>
-            <select id="offering" value={offeringId} onChange={(e) => setOfferingId(e.target.value)}>
-              {offerings.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label htmlFor="date">تاريخ السبت</label>
-            <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>حضور السبت</h1>
+          <p className="sub">
+            بداية اليوم {settings.sessionStartTime} · {lectureCount} محاضرات · كل محاضرة{' '}
+            {settings.lectureWeights.attendancePercent} حضور + {settings.lectureWeights.questionsPercent}{' '}
+            أسئلة · أسئلة المحاضرة من {settings.questionsMaxScore}
+          </p>
         </div>
-        {!isStudyDay && (
-          <div className="note warn" style={{ marginTop: 12 }}>
-            التاريخ ده مش يوم الدراسة في الإعدادات ({arabicDate(date)}).
-          </div>
-        )}
-        {session?.status === 'held' && (
-          <div className="note ok" style={{ marginTop: 12 }}>
-            السبت ده متسجل قبل كده — أي حفظ هيعدّل السجلات الموجودة.
-          </div>
-        )}
+        <div className="acts">
+          <button
+            className="btn btn-outline btn-sm"
+            type="button"
+            disabled={students.length === 0}
+            onClick={() => {
+              const now = nowTime();
+              setRows((prev) => {
+                const next = { ...prev };
+                for (const s of students) next[s.id] = { ...next[s.id], arrivedAt: now, absent: false };
+                return next;
+              });
+            }}
+          >
+            الجميع نزل {nowTime()}
+          </button>
+        </div>
       </div>
 
-      {loading && <p className="muted">جاري التحميل…</p>}
+      <div className="toolbar">
+        <div className="toolbar-filters">
+          <select
+            className="filter-select"
+            value={offeringId}
+            onChange={(e) => setOfferingId(e.target.value)}
+            aria-label="الدفعة"
+          >
+            {offerings.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <input
+            className="week-picker"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-label="تاريخ السبت"
+          />
+        </div>
+        <span className="spacer" />
+        <div className="legend">
+          <span>
+            حاضر <b>{totals.present}</b>
+          </span>
+          <span>
+            متأخر <b>{totals.partial}</b>
+          </span>
+          <span>
+            غايب <b>{totals.absent}</b>
+          </span>
+        </div>
+      </div>
+
+      {!isStudyDay && (
+        <div className="warning-msg">التاريخ ده مش يوم الدراسة في الإعدادات ({arabicDate(date)}).</div>
+      )}
+      {session?.status === 'held' && (
+        <div className="success-msg">السبت ده متسجل قبل كده — أي حفظ هيعدّل السجلات الموجودة.</div>
+      )}
+
+      {loading && (
+        <div className="loading-state-box">
+          <div className="state-box-icon">⏳</div>
+          <p>جاري التحميل…</p>
+        </div>
+      )}
+
       {!loading && students.length === 0 && (
-        <div className="card">
-          <p className="muted" style={{ marginBottom: 0 }}>مفيش دارسين منتظمين في الدفعة دي.</p>
+        <div className="empty-state-box">
+          <div className="state-box-icon">👥</div>
+          <h4>مفيش دارسين في الدفعة دي</h4>
+          <p>مفيش دارسين منتظمين في الدفعة دي، فمفيش حضور يتسجل.</p>
         </div>
       )}
 
       {students.length > 0 && (
         <div className="card">
-          <div className="spread" style={{ marginBottom: 8 }}>
-            <h3 style={{ marginBottom: 0 }}>{students.length} دارس</h3>
-            <span className="muted" style={{ fontSize: '0.8rem' }}>
-              حاضر {totals.present} · متأخر {totals.partial} · غايب {totals.absent}
-            </span>
+          <div className="stats">
+            <div className="stat">
+              <div className="n">{totals.present}</div>
+              <div className="l">حاضر</div>
+            </div>
+            <div className="stat">
+              <div className="n">{totals.partial}</div>
+              <div className="l">متأخر</div>
+            </div>
+            <div className="stat">
+              <div className="n">{totals.absent}</div>
+              <div className="l">غايب</div>
+            </div>
+            <div className="stat">
+              <div className="n">{students.length}</div>
+              <div className="l">إجمالي الدارسين</div>
+            </div>
           </div>
 
-          {students.map((s) => {
-            const row = rows[s.id] ?? emptyRow(settings.sessionStartTime);
-            const calc = computed[s.id];
-            return (
-              <div className="student-row att-row" key={s.id}>
-                <div>
-                  <div>{s.name}</div>
-                  <div className="muted" style={{ fontSize: '0.74rem' }}>{s.code}</div>
-                </div>
-                <div className="controls">
-                  <input
-                    type="time"
-                    aria-label={`وقت نزول ${s.name}`}
-                    value={row.absent ? '' : row.arrivedAt}
-                    disabled={row.absent}
-                    onChange={(e) =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [s.id]: { ...prev[s.id], arrivedAt: e.target.value, absent: false },
-                      }))
-                    }
-                  />
-                  <div className="lecture-scores">
-                    {Array.from({ length: lectureCount }, (_, i) => (
-                      <label key={i} className="lecture-score">
-                        <span>أسئلة {i + 1}</span>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الدارس</th>
+                  <th>وقت النزول</th>
+                  {Array.from({ length: lectureCount }, (_, i) => (
+                    <th key={i}>أسئلة {i + 1}</th>
+                  ))}
+                  <th>الحالة</th>
+                  <th>الدرجة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((s) => {
+                  const row = rows[s.id] ?? emptyRow(settings.sessionStartTime);
+                  const calc = computed[s.id];
+                  return (
+                    <tr key={s.id}>
+                      <td data-label="الدارس">
+                        <div className="staff-name">{s.name}</div>
+                        <div className="staff-sub">{s.code}</div>
+                      </td>
+                      <td data-label="وقت النزول">
                         <input
-                          type="number"
-                          inputMode="decimal"
-                          dir="ltr"
-                          min={0}
-                          max={settings.questionsMaxScore}
+                          type="time"
+                          aria-label={`وقت نزول ${s.name}`}
+                          value={row.absent ? '' : row.arrivedAt}
                           disabled={row.absent}
-                          placeholder={`من ${settings.questionsMaxScore}`}
-                          value={row.questions[i] ?? ''}
-                          onChange={(e) =>
-                            setRows((prev) => {
-                              const questions = [...prev[s.id].questions];
-                              questions[i] = e.target.value;
-                              return { ...prev, [s.id]: { ...prev[s.id], questions } };
-                            })
-                          }
+                          onChange={(e) => setRow(s.id, { arrivedAt: e.target.value, absent: false })}
                         />
-                      </label>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn-sm ${row.absent ? 'btn-danger' : ''}`}
-                    onClick={() =>
-                      setRows((prev) => ({ ...prev, [s.id]: { ...prev[s.id], absent: !prev[s.id].absent } }))
-                    }
-                  >
-                    {row.absent ? 'غايب' : 'حاضر'}
-                  </button>
-                  <span className="units">
-                    {calc ? `${calc.label} · ${calc.score}/100` : '—'}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                      </td>
+                      {Array.from({ length: lectureCount }, (_, i) => (
+                        <td key={i} data-label={`أسئلة ${i + 1}`}>
+                          <input
+                            className={`quick-eval-input${row.questions[i] ? ' filled' : ''}`}
+                            type="number"
+                            inputMode="decimal"
+                            dir="ltr"
+                            min={0}
+                            max={settings.questionsMaxScore}
+                            disabled={row.absent}
+                            placeholder={`من ${settings.questionsMaxScore}`}
+                            aria-label={`أسئلة المحاضرة ${i + 1} — ${s.name}`}
+                            value={row.questions[i] ?? ''}
+                            onChange={(e) => {
+                              const questions = [...row.questions];
+                              questions[i] = e.target.value;
+                              setRow(s.id, { questions });
+                            }}
+                          />
+                        </td>
+                      ))}
+                      <td data-label="الحالة">
+                        <div className="cb-cell" role="group" aria-label={`حالة ${s.name}`}>
+                          <input
+                            type="radio"
+                            className="attendance-radio present"
+                            name={`att_state_${s.id}`}
+                            checked={!row.absent}
+                            onChange={() => setRow(s.id, { absent: false })}
+                            aria-label={`حاضر — ${s.name}`}
+                          />
+                          <input
+                            type="radio"
+                            className="attendance-radio absent"
+                            name={`att_state_${s.id}`}
+                            checked={row.absent}
+                            onChange={() => setRow(s.id, { absent: true })}
+                            aria-label={`غايب — ${s.name}`}
+                          />
+                        </div>
+                        <div className="reason-line">{calc ? calc.label : '—'}</div>
+                      </td>
+                      <td data-label="الدرجة">
+                        <div className="bar">
+                          <i style={{ width: `${Math.min(Math.max(calc?.score ?? 0, 0), 100)}%` }} />
+                        </div>
+                        <div className="footnote">{calc ? `${calc.score}/100` : '—'}</div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-          {error && <div className="note danger" style={{ marginTop: 12 }}>{error}</div>}
-          {message && <div className="note ok" style={{ marginTop: 12 }}>{message}</div>}
+          {error && <div className="danger-msg" style={{ marginTop: 14 }}>{error}</div>}
+          {message && <div className="success-msg" style={{ marginTop: 14 }}>{message}</div>}
 
-          <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn-primary" onClick={save} disabled={busy}>
+          <div className="btn-row" style={{ marginTop: 16 }}>
+            <button className="btn btn-primary" onClick={save} disabled={busy}>
               {busy ? 'جاري الحفظ…' : 'حفظ حضور السبت'}
-            </button>
-            <button
-              className="btn-ghost btn-sm"
-              type="button"
-              onClick={() => {
-                const now = nowTime();
-                setRows((prev) => {
-                  const next = { ...prev };
-                  for (const s of students) next[s.id] = { ...next[s.id], arrivedAt: now, absent: false };
-                  return next;
-                });
-              }}
-            >
-              الجميع نزل {nowTime()}
             </button>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -1,22 +1,54 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, can } from '../lib/auth';
 import { ROLE_LABELS } from '../lib/types';
 import CopticCross from './CopticCross';
 
+export const SERVICE_NAME = 'كنيسة السيدة العذراء ومار يوحنا الحبيب، فيصل';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  end?: boolean;
+}
+
+/**
+ * شِل التطبيق زي ما ورقة V4.0 بترسمه:
+ * شريط علوي كحلي (الاسم ← الصفحة الرئيسية ← بحث ← أكونت ← جرس ← خروج)،
+ * سايدبار بالتنقل اليومي فوق والإعدادات في الآخر، والحاوية على الجنب.
+ */
 export default function Layout() {
   const { profile, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [q, setQ] = useState('');
+
+  // القائمة المنزلقى والجرس بيتقفلوا مع أي انتقال
+  useEffect(() => {
+    setMenuOpen(false);
+    setBellOpen(false);
+  }, [location.pathname]);
+
+  // على الهاتف الشريط السفلي بياخد مساحة، فالكونتينر بيسيب مساحة تحته
+  useEffect(() => {
+    document.body.classList.add('has-mobile-nav');
+    return () => document.body.classList.remove('has-mobile-nav');
+  }, []);
 
   if (!profile) {
     return (
-      <div className="wrap section">
-        <div className="card">
-          <h2>الحساب مش متسجل في النظام</h2>
-          <p className="muted">
-            حساب الدخول موجود، لكن مفيش مستند في مجموعة <code>users</code> بالدور بتاعه.
-            كلّم أمين الخدمة أو الأب الكاهن.
+      <div className="container">
+        <div className="empty-state-box">
+          <div className="state-box-icon">⚠️</div>
+          <h4>الحساب مش متسجل في النظام</h4>
+          <p>
+            حساب الدخول موجود، لكن مفيش مستند في مجموعة <code className="code-badge">users</code> بالدور
+            بتاعه. كلّم أمين الخدمة أو الأب الكاهن.
           </p>
-          <button className="btn-ghost" onClick={() => logout().then(() => navigate('/login'))}>
+          <button className="btn btn-outline" onClick={() => logout().then(() => navigate('/login'))}>
             خروج
           </button>
         </div>
@@ -24,53 +56,212 @@ export default function Layout() {
     );
   }
 
-  const links: { to: string; label: string; show: boolean }[] = [
-    { to: '/app', label: 'الرئيسية', show: true },
-    { to: '/app/students', label: 'الدارسين', show: can.manageStudents(profile.role) },
-    { to: '/app/attendance', label: 'حضور السبت', show: can.recordAttendance(profile.role) },
-    { to: '/app/note', label: 'النوتة الروحية', show: profile.role === 'student' },
-    { to: '/app/review', label: 'مراجعة النوتة', show: can.reviewNotes(profile.role) },
-    { to: '/app/setup', label: 'تهيئة', show: can.editSettings(profile.role) },
-    { to: '/app/settings', label: 'الإعدادات', show: can.editSettings(profile.role) },
+  const daily: NavItem[] = [
+    { to: '/app', label: 'الرئيسية', icon: '🏠', end: true },
+    ...(can.manageStudents(profile.role)
+      ? [{ to: '/app/students', label: 'الدارسين', icon: '👥' }]
+      : []),
+    ...(can.recordAttendance(profile.role)
+      ? [{ to: '/app/attendance', label: 'حضور السبت', icon: '✅' }]
+      : []),
+    ...(profile.role === 'student'
+      ? [{ to: '/app/note', label: 'النوتة الروحية', icon: '📖' }]
+      : []),
+    ...(can.reviewNotes(profile.role)
+      ? [{ to: '/app/review', label: 'مراجعة النوتة', icon: '🔍' }]
+      : []),
   ];
+
+  const admin: NavItem[] = can.editSettings(profile.role)
+    ? [
+        { to: '/app/setup', label: 'تهيئة النظام', icon: '🧱' },
+        { to: '/app/settings', label: 'الإعدادات', icon: '⚙️' },
+      ]
+    : [];
+
+  const mobileItems = [...daily, ...admin].slice(0, 5);
+  const canSearch = can.manageStudents(profile.role);
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = q.trim();
+    navigate(term ? `/app/students?q=${encodeURIComponent(term)}` : '/app/students');
+    setQ('');
+  };
+
+  const initial = (profile.name || profile.email || '؟').trim().charAt(0);
 
   return (
     <>
-      <header className="topbar">
-        <div className="inner">
-          <div className="brand-mark">
-            <CopticCross size={26} />
-            <div>
-            <div className="brand">
-              نظام <span>إعداد خدام</span>
-            </div>
-            <div className="muted" style={{ fontSize: '0.76rem' }}>
-              {profile.name || profile.email} · {ROLE_LABELS[profile.role]}
-            </div>
-            </div>
+      <header className="appbar">
+        <button
+          className="menu-toggle"
+          aria-label="القائمة"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          ☰
+        </button>
+
+        <div className="brand">
+          <span className="cross">
+            <CopticCross size={30} />
+          </span>
+          <span>
+            <span className="brand-name">نظام إعداد خدام</span>
+            <span className="brand-sub">{SERVICE_NAME}</span>
+          </span>
+        </div>
+
+        <nav id="mainNav">
+          <button
+            className={location.pathname === '/app' ? 'active' : ''}
+            onClick={() => navigate('/app')}
+          >
+            الصفحة الرئيسية
+          </button>
+          {canSearch && (
+            <button className="nav-ext" onClick={() => navigate('/app/students')}>
+              الدارسين
+            </button>
+          )}
+        </nav>
+
+        <div className="header-user-tools">
+          {canSearch && (
+            <form className="quick-search-wrap" onSubmit={search} role="search">
+              <span className="quick-search-ico" aria-hidden="true">
+                🔍
+              </span>
+              <input
+                className="quick-search-input"
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="بحث في الدارسين…"
+                aria-label="بحث في الدارسين"
+              />
+            </form>
+          )}
+
+          <div className="notif-bell-wrap">
+            <button
+              className="notif-bell-btn"
+              aria-label="التنبيهات"
+              aria-expanded={bellOpen}
+              onClick={() => setBellOpen((v) => !v)}
+            >
+              🔔
+            </button>
+            {bellOpen && (
+              <div className="notif-dropdown">
+                <div className="notif-dropdown-header">
+                  <strong>التنبيهات</strong>
+                  <span className="chip">0</span>
+                </div>
+                <div className="notif-item">
+                  <div className="notif-item-msg">
+                    مفيش تنبيهات لسه — التنبيهات هتظهر هنا أول ما تتفعّل.
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-          <button className="btn-sm btn-ghost" onClick={() => logout().then(() => navigate('/login'))}>
-            خروج
+
+          {can.editSettings(profile.role) ? (
+            <button className="user-role-pill" onClick={() => navigate('/app/settings')}>
+              <span className="user-role-avatar" aria-hidden="true">
+                {initial}
+              </span>
+              <span className="user-role-text">
+                <strong>{profile.name || profile.email}</strong>
+                <small>{ROLE_LABELS[profile.role]}</small>
+              </span>
+            </button>
+          ) : (
+            <div className="user-role-pill" style={{ cursor: 'default' }}>
+              <span className="user-role-avatar" aria-hidden="true">
+                {initial}
+              </span>
+              <span className="user-role-text">
+                <strong>{profile.name || profile.email}</strong>
+                <small>{ROLE_LABELS[profile.role]}</small>
+              </span>
+            </div>
+          )}
+
+          <button
+            className="header-logout-btn"
+            onClick={() => logout().then(() => navigate('/login'))}
+          >
+            <span className="header-logout-label">خروج</span>
+            <span aria-hidden="true">⏻</span>
           </button>
         </div>
-        <nav className="tabs">
-          {links
-            .filter((l) => l.show)
-            .map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.to === '/app'}
-                className={({ isActive }) => `tab${isActive ? ' active' : ''}`}
-              >
-                {l.label}
-              </NavLink>
-            ))}
-        </nav>
       </header>
-      <main className="wrap section">
-        <Outlet />
-      </main>
+
+      <div className="app-layout">
+        <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
+          <nav>
+            <div className="nav-section">
+              <div className="nav-title">الخدمة</div>
+              {daily.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                >
+                  <span className="icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+
+            <div className="nav-gap" />
+
+            {admin.length > 0 && (
+              <div className="nav-section nav-section-bottom">
+                <div className="nav-title">الإدارة</div>
+                {admin.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                  >
+                    <span className="icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </nav>
+        </aside>
+
+        <main className="container">
+          <Outlet />
+        </main>
+      </div>
+
+      <nav className="mobile-bottom-nav" aria-label="تنقل سريع">
+        {mobileItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) => `mobile-nav-btn${isActive ? ' active' : ''}`}
+          >
+            <span className="mobile-nav-icon" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="mobile-nav-label">{item.label}</span>
+          </NavLink>
+        ))}
+      </nav>
     </>
   );
 }

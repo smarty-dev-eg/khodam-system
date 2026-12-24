@@ -11,6 +11,7 @@ import {
 } from '../lib/data';
 import { useSettings } from '../lib/settings';
 import { summarizeAttendance } from '../lib/attendance';
+import { useToast } from '../components/Toast';
 import type { AttendanceRecord, Batch, Student } from '../lib/types';
 
 export default function StudentEditor() {
@@ -19,6 +20,7 @@ export default function StudentEditor() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { settings, error: settingsError } = useSettings();
+  const toast = useToast();
 
   const [batches, setBatches] = useState<Batch[]>([]);
   const [name, setName] = useState('');
@@ -103,7 +105,7 @@ export default function StudentEditor() {
           },
           profile.uid,
         );
-        setSaved('اتحفظت التعديلات.');
+        toast.push('اتحفظت التعديلات.');
       }
     } catch (err) {
       const msg = (err as Error).message;
@@ -117,109 +119,180 @@ export default function StudentEditor() {
     }
   };
 
+  const summary =
+    !isNew && settings && attendance.length > 0
+      ? summarizeAttendance(attendance, settings, attendance.length)
+      : null;
+
   return (
-    <div className="stack">
-      <Link to="/app/students" className="muted">
-        ← الدارسين
-      </Link>
-      <h1>{isNew ? 'دارس جديد' : 'تعديل بيانات دارس'}</h1>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{isNew ? 'دارس جديد' : 'تعديل بيانات دارس'}</h1>
+          <p className="sub">
+            <Link to="/app/students">← الدارسين</Link>
+            {!isNew && code ? ' · الكود ثابت ومش بيتغير بعد الإنشاء' : ''}
+          </p>
+        </div>
+        <div className="acts">
+          <Link className="btn btn-outline" to="/app/students">
+            إلغاء
+          </Link>
+        </div>
+      </div>
 
       {!isNew && code && (
-        <div className="note">
-          الكود الشخصي: <b>{code}</b> — ثابت ومش بيتغير بعد الإنشاء.
+        <div className="info-msg">
+          الكود الشخصي: <b className="code-badge">{code}</b> — ثابت ومش بيتغير بعد الإنشاء.
         </div>
       )}
 
-      {!isNew && settings && attendance.length > 0 && (
-        <div className="card card-flat">
-          <h3>نسبة الحضور</h3>
-          <p className="muted" style={{ marginBottom: 6 }}>
-            محسوبة على السبتات المسجّلة ({attendance.length} سبت) — مش أهلية ولا نتيجة.
-          </p>
-          <div className="row">
-            <span className="badge">
-              {summarizeAttendance(attendance, settings, attendance.length).percent}%
-            </span>
-            <span className="muted">
-              غياب {summarizeAttendance(attendance, settings, attendance.length).absentUnits} وحدة ·{' '}
-              {summarizeAttendance(attendance, settings, attendance.length).fullAbsences} سبت كامل
-            </span>
+      {summary && (
+        <div className="stats">
+          <div className="stat">
+            <div className="n">{summary.percent}%</div>
+            <div className="l">نسبة الحضور</div>
+          </div>
+          <div className="stat">
+            <div className="n">{attendance.length}</div>
+            <div className="l">سبت متسجل</div>
+          </div>
+          <div className="stat">
+            <div className="n">{summary.absentUnits}</div>
+            <div className="l">وحدة غياب</div>
+          </div>
+          <div className="stat">
+            <div className="n">{summary.fullAbsences}</div>
+            <div className="l">سبت غياب كامل</div>
           </div>
         </div>
       )}
 
       <form className="card" onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="name">الاسم</label>
-          <input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            🧾
+          </span>
+          بيانات الدارس
         </div>
-        <div className="field">
-          <label htmlFor="email">البريد الإلكتروني</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="phone">التليفون</label>
-          <input
-            id="phone"
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </div>
-        <div className="grid two">
-          <div className="field">
-            <label htmlFor="serial">الرقم التسلسلي (اختياري)</label>
-            <input
-              id="serial"
-              value={serialNumber}
-              onChange={(e) => setSerialNumber(e.target.value)}
-              placeholder="من سجلات الخدمة"
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="deaconry">الدياكونية (اختياري)</label>
-            <input
-              id="deaconry"
-              value={deaconry}
-              onChange={(e) => setDeaconry(e.target.value)}
-            />
-          </div>
-        </div>
+        <div className="gold-line" />
 
-        <div className="field">
-          <label htmlFor="batch">الدفعة</label>
-          <select id="batch" value={batchId} onChange={(e) => setBatchId(e.target.value)} required>
-            <option value="">اختار الدفعة</option>
-            {batches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          {batches.length === 0 && (
-            <div className="hint">
-              مفيش دفعات لسه. افتح «تهيئة النظام» عشان تنزل الدفعة الأولى والترمات.
+        <div className="form-section">
+          <div className="section-header">
+            <span aria-hidden="true">👤</span> البيانات الأساسية
+          </div>
+          <div className="form-grid">
+            <div className="form-group">
+              <label htmlFor="name">الاسم</label>
+              <input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
-          )}
+            <div className="form-group">
+              <label htmlFor="email">البريد الإلكتروني</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="phone">التليفون</label>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="serial">الرقم التسلسلي (اختياري)</label>
+              <input
+                id="serial"
+                value={serialNumber}
+                onChange={(e) => setSerialNumber(e.target.value)}
+                placeholder="من سجلات الخدمة"
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="deaconry">الدياكونية (اختياري)</label>
+              <input
+                id="deaconry"
+                value={deaconry}
+                onChange={(e) => setDeaconry(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="field">
-          <label>الخدام المسؤولين عن الدارس</label>
+        <div className="form-section">
+          <div className="section-header">
+            <span aria-hidden="true">🏷️</span> البيانات الإدارية
+          </div>
+          <div className="form-grid">
+            <div className="form-group">
+              <label htmlFor="batch">الدفعة</label>
+              <select id="batch" value={batchId} onChange={(e) => setBatchId(e.target.value)} required>
+                <option value="">اختار الدفعة</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              {batches.length === 0 && (
+                <div className="footnote">
+                  مفيش دفعات لسه. افتح «تهيئة النظام» عشان تنزل الدفعة الأولى والترمات.
+                </div>
+              )}
+            </div>
+
+            {!isNew && (
+              <div className="form-group">
+                <label htmlFor="status">الحالة</label>
+                <select
+                  id="status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as Student['status'])}
+                >
+                  <option value="active">منتظم</option>
+                  <option value="listener">مستمع</option>
+                  <option value="withdrawn">منسحب</option>
+                  <option value="graduated">خريج</option>
+                </select>
+              </div>
+            )}
+
+            {isNew && (
+              <div className="form-group">
+                <label htmlFor="password">كلمة سر مبدئية للدارس</label>
+                <input
+                  id="password"
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={6}
+                  required
+                />
+                <div className="footnote">سلّمها للدارس مع الكود، ويقدر يغيّرها بعدين.</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="form-section">
+          <div className="section-header">
+            <span aria-hidden="true">🤝</span> الخدام المسؤولين عن الدارس
+          </div>
           {servants.length === 0 ? (
-            <div className="hint">
+            <div className="footnote">
               مفيش حسابات خدام لسه. الخادم غير المسؤول هنا مش هيقدر يفتح حضور الدارس أو نوتته.
             </div>
           ) : (
-            <div className="servant-picker">
+            <div className="roles-grid">
               {servants.map((sv) => (
-                <label key={sv.uid} className="servant-option">
+                <label key={sv.uid} className="role-option">
                   <input
                     type="checkbox"
                     checked={servantIds.includes(sv.uid)}
@@ -229,52 +302,31 @@ export default function StudentEditor() {
                       )
                     }
                   />
-                  <span>{sv.name || sv.email}</span>
+                  <span>
+                    <span className="role-title">{sv.name || sv.email}</span>
+                    <span className="role-desc">الخادم المسؤول</span>
+                  </span>
                 </label>
               ))}
             </div>
           )}
-          <div className="hint">
+          <div className="footnote">
             القواعد بتسمح للخادم يقرا حضور ونوتة الدارسين المسندين له بس.
           </div>
         </div>
 
-        {isNew ? (
-          <div className="field">
-            <label htmlFor="password">كلمة سر مبدئية للدارس</label>
-            <input
-              id="password"
-              type="text"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
-              required
-            />
-            <div className="hint">سلّمها للدارس مع الكود، ويقدر يغيّرها بعدين.</div>
-          </div>
-        ) : (
-          <div className="field">
-            <label htmlFor="status">الحالة</label>
-            <select
-              id="status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as Student['status'])}
-            >
-              <option value="active">منتظم</option>
-              <option value="listener">مستمع</option>
-              <option value="withdrawn">منسحب</option>
-              <option value="graduated">خريج</option>
-            </select>
-          </div>
-        )}
+        {error && <div className="danger-msg">{error}</div>}
+        {saved && <div className="success-msg">{saved}</div>}
 
-        {error && <div className="note danger" style={{ marginBottom: 12 }}>{error}</div>}
-        {saved && <div className="note ok" style={{ marginBottom: 12 }}>{saved}</div>}
-
-        <button className="btn-primary btn-block" type="submit" disabled={busy}>
-          {busy ? 'جاري الحفظ…' : isNew ? 'إضافة الدارس' : 'حفظ التعديلات'}
-        </button>
+        <div className="btn-row" style={{ marginTop: 8 }}>
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            {busy ? 'جاري الحفظ…' : isNew ? 'إضافة الدارس' : 'حفظ التعديلات'}
+          </button>
+          <Link className="btn btn-outline" to="/app/students">
+            رجوع للقائمة
+          </Link>
+        </div>
       </form>
-    </div>
+    </>
   );
 }

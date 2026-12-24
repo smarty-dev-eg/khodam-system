@@ -18,7 +18,15 @@ import { configError } from './lib/firebase';
 function RequireAuth({ children }: { children: ReactNode }) {
   const { firebaseUser, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="wrap section muted">جاري التحميل…</div>;
+  if (loading)
+    return (
+      <div className="container">
+        <div className="loading-state-box">
+          <div className="state-box-icon">⏳</div>
+          <p>جاري التحميل…</p>
+        </div>
+      </div>
+    );
   if (!firebaseUser) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   return <>{children}</>;
 }
@@ -26,10 +34,11 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export default function App() {
   if (configError) {
     return (
-      <div className="wrap section">
-        <div className="card">
-          <h1>الإعدادات ناقصة</h1>
-          <p className="muted">{configError}</p>
+      <div className="container">
+        <div className="empty-state-box">
+          <div className="state-box-icon">⚙️</div>
+          <h4>الإعدادات ناقصة</h4>
+          <p>{configError}</p>
         </div>
       </div>
     );

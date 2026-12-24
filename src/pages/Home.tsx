@@ -6,6 +6,13 @@ import { getStudent, listNotesForStudent } from '../lib/data';
 import { useSettings } from '../lib/settings';
 import { arabicDate, isoDaysAgo, todayISO } from '../lib/dates';
 
+const STATUS_LABEL: Record<Student['status'], string> = {
+  active: 'منتظم',
+  listener: 'مستمع',
+  withdrawn: 'منسحب',
+  graduated: 'خريج',
+};
+
 export default function Home() {
   const { profile } = useAuth();
   const { settings } = useSettings();
@@ -25,118 +32,221 @@ export default function Home() {
 
   if (!profile) return null;
 
+  const isStudent = profile.role === 'student';
+
   return (
-    <div className="stack">
-      <div>
-        <h1>أهلاً {profile.name || ''}</h1>
-        <p className="muted">
-          {ROLE_LABELS[profile.role]} · {arabicDate(todayISO())}
-        </p>
+    <>
+      <div className="dashboard-header">
+        <div>
+          <h2>
+            <span aria-hidden="true">👋</span> أهلاً {profile.name || ''}
+          </h2>
+          <p style={{ opacity: 0.85, marginTop: 4 }}>
+            {ROLE_LABELS[profile.role]} · {arabicDate(todayISO())}
+          </p>
+        </div>
+        <div className="info">
+          {isStudent && student && (
+            <span>
+              الكود <b style={{ color: 'var(--gold-light)' }}>{student.code}</b>
+            </span>
+          )}
+          {isStudent && student && (
+            <span>
+              الحالة <b style={{ color: 'var(--gold-light)' }}>{STATUS_LABEL[student.status]}</b>
+            </span>
+          )}
+          {!isStudent && settings && (
+            <span>
+              بداية اليوم <b style={{ color: 'var(--gold-light)' }}>{settings.sessionStartTime}</b>
+            </span>
+          )}
+        </div>
       </div>
 
-      {profile.role === 'student' && (
+      {isStudent && (
         <>
-          <div className="card">
-            <div className="spread">
-              <h2 style={{ marginBottom: 0 }}>ملفي</h2>
-              {student && <span className="badge">{student.code}</span>}
+          <div className="stats">
+            <div className="stat">
+              <div className="n">{noteDays === null ? '…' : noteDays}</div>
+              <div className="l">يوم نوتة في آخر ٣٠ يوم</div>
             </div>
-            {student ? (
-              <>
-                <p className="muted" style={{ marginTop: 8, marginBottom: 0 }}>
-                  {student.name} · {student.email}
-                  {student.phone ? ` · ${student.phone}` : ''}
-                </p>
-                {(student.serialNumber || student.deaconry) && (
-                  <p className="muted" style={{ margin: '4px 0 0' }}>
-                    {student.serialNumber ? `الرقم التسلسلي: ${student.serialNumber}` : ''}
-                    {student.serialNumber && student.deaconry ? ' · ' : ''}
-                    {student.deaconry ? `الدياكونية: ${student.deaconry}` : ''}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="muted">جاري تحميل بيانات الملف…</p>
-            )}
+            <div className="stat">
+              <div className="n phrase">{student?.code ?? '…'}</div>
+              <div className="l">الكود الشخصي — ثابت</div>
+            </div>
+            <div className="stat">
+              <div className="n phrase">{student ? STATUS_LABEL[student.status] : '…'}</div>
+              <div className="l">حالة الملف</div>
+            </div>
+            <div className="stat">
+              <div className="n phrase">{settings ? `${settings.notes.minBiblePrayerDays} يوم` : '…'}</div>
+              <div className="l">الحد الأدنى للنوتة في الشهر</div>
+            </div>
           </div>
 
-          <div className="grid two">
+          <div className="grid2">
             <div className="card">
-              <h3>النوتة الروحية</h3>
-              <p className="muted">
-                {noteDays === null
-                  ? 'جاري الحساب…'
-                  : `${noteDays} يوم متسجل في آخر ٣٠ يوم.`}
-              </p>
-              <Link className="btn btn-primary btn-sm" to="/app/note">
-                سجّل نوتة النهارده
-              </Link>
-            </div>
-            <div className="card">
-              <h3>قواعد النوتة</h3>
-              {settings ? (
-                <ul className="muted" style={{ paddingInlineStart: 18, margin: 0 }}>
-                  <li>الإنجيل والصلاة {settings.notes.minBiblePrayerPercent}% على الأقل.</li>
-                  <li>بحد أدنى {settings.notes.minBiblePrayerDays} يوم في الشهر.</li>
-                  <li>{settings.notes.maxMissingNoteMonths} شهور من غير نوتة ← حرمان من الامتحان.</li>
-                </ul>
+              <div className="card-title">
+                <span className="icon" aria-hidden="true">
+                  📖
+                </span>
+                ملفي
+              </div>
+              <div className="gold-line" />
+              {student ? (
+                <div className="kv">
+                  <span className="k">الاسم</span>
+                  <span className="v">{student.name}</span>
+                  <span className="k">البريد</span>
+                  <span className="v">{student.email}</span>
+                  <span className="k">التليفون</span>
+                  <span className="v">{student.phone || '—'}</span>
+                  <span className="k">الرقم التسلسلي</span>
+                  <span className="v">{student.serialNumber || '—'}</span>
+                  <span className="k">الدياكونية</span>
+                  <span className="v">{student.deaconry || '—'}</span>
+                </div>
               ) : (
-                <p className="muted">الإعدادات لسه بتتحمل.</p>
+                <p className="sub-note">جاري تحميل بيانات الملف…</p>
               )}
+            </div>
+
+            <div className="card">
+              <div className="card-title">
+                <span className="icon" aria-hidden="true">
+                  ✅
+                </span>
+                النوتة الروحية
+              </div>
+              <div className="gold-line" />
+              <p className="card-note">
+                {noteDays === null ? 'جاري الحساب…' : `${noteDays} يوم متسجل في آخر ٣٠ يوم.`}
+              </p>
+              {settings && (
+                <div className="lines">
+                  <div className="line">
+                    <span>الإنجيل والصلاة</span>
+                    <b>{settings.notes.minBiblePrayerPercent}% على الأقل</b>
+                  </div>
+                  <div className="line">
+                    <span>أيام الشهر</span>
+                    <b>{settings.notes.minBiblePrayerDays} يوم بحد أدنى</b>
+                  </div>
+                  <div className="line">
+                    <span>من غير نوتة</span>
+                    <b>{settings.notes.maxMissingNoteMonths} شهور ← حرمان</b>
+                  </div>
+                </div>
+              )}
+              <div className="btn-row" style={{ marginTop: 16 }}>
+                <Link className="btn btn-primary" to="/app/note">
+                  سجّل نوتة النهارده
+                </Link>
+              </div>
             </div>
           </div>
         </>
       )}
 
-      {profile.role !== 'student' && (
-        <div className="grid two">
-          {can.recordAttendance(profile.role) && (
-            <div className="card">
-              <h3>حضور السبت</h3>
-              <p className="muted">افتح سبت، سجّل النزول، والنظام يحسب وحدات الغياب والنسبة.</p>
-              <Link className="btn btn-primary btn-sm" to="/app/attendance">
-                فتح تسجيل الحضور
-              </Link>
+      {!isStudent && (
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <div className="card-title">
+                <span className="icon" aria-hidden="true">
+                  ⚡
+                </span>
+                المهام السريعة
+              </div>
+              <p className="card-note">اللي يخص دورك بس — كل إجراء بيفتح شاشته.</p>
             </div>
-          )}
-          {can.manageStudents(profile.role) && (
-            <div className="card">
-              <h3>الدارسين</h3>
-              <p className="muted">قائمة الدارسين، البحث، الإضافة، والتعديل — والكود بيتولد تلقائيًا.</p>
-              <Link className="btn btn-sm" to="/app/students">
-                إدارة الدارسين
-              </Link>
-            </div>
-          )}
-          {can.reviewNotes(profile.role) && (
-            <div className="card">
-              <h3>مراجعة النوتة</h3>
-              <p className="muted">النوتة اللي الدارسين قدّموها، بالاعتماد أو الإرجاع.</p>
-              <Link className="btn btn-sm" to="/app/review">
-                مراجعة النوتة
-              </Link>
-            </div>
-          )}
-          {can.editSettings(profile.role) && !settings && (
-            <div className="card">
-              <h3>تهيئة النظام</h3>
-              <p className="muted">الإعدادات والكتب والترمات والدفعة — كله في خطوة واحدة.</p>
-              <Link className="btn btn-primary btn-sm" to="/app/setup">
-                افتح التهيئة
-              </Link>
-            </div>
-          )}
-          {can.editSettings(profile.role) && (
-            <div className="card">
-              <h3>الإعدادات</h3>
-              <p className="muted">الأوزان والحدود وقواعد التأخير — كلها بتتعدل من الشاشة.</p>
-              <Link className="btn btn-sm" to="/app/settings">
-                تعديل الإعدادات
-              </Link>
-            </div>
-          )}
+          </div>
+          <div className="gold-line" />
+          <div className="rows">
+            {can.recordAttendance(profile.role) && (
+              <div className="row">
+                <div className="dot" aria-hidden="true">
+                  ✅
+                </div>
+                <div>
+                  <div className="t">حضور السبت</div>
+                  <div className="d">افتح سبت، سجّل النزول، والنظام يحسب وحدات الغياب والنسبة.</div>
+                </div>
+                <div className="a">
+                  <Link className="btn btn-primary btn-sm" to="/app/attendance">
+                    فتح التسجيل
+                  </Link>
+                </div>
+              </div>
+            )}
+            {can.manageStudents(profile.role) && (
+              <div className="row">
+                <div className="dot" aria-hidden="true">
+                  👥
+                </div>
+                <div>
+                  <div className="t">الدارسين</div>
+                  <div className="d">قائمة الدارسين، البحث، الإضافة، والتعديل — والكود بيتولد تلقائيًا.</div>
+                </div>
+                <div className="a">
+                  <Link className="btn btn-outline btn-sm" to="/app/students">
+                    إدارة الدارسين
+                  </Link>
+                </div>
+              </div>
+            )}
+            {can.reviewNotes(profile.role) && (
+              <div className="row">
+                <div className="dot" aria-hidden="true">
+                  🔍
+                </div>
+                <div>
+                  <div className="t">مراجعة النوتة</div>
+                  <div className="d">النوتة اللي الدارسين قدّموها، بالاعتماد أو الإرجاع.</div>
+                </div>
+                <div className="a">
+                  <Link className="btn btn-outline btn-sm" to="/app/review">
+                    مراجعة النوتة
+                  </Link>
+                </div>
+              </div>
+            )}
+            {can.editSettings(profile.role) && (
+              <div className="row">
+                <div className="dot" aria-hidden="true">
+                  🧱
+                </div>
+                <div>
+                  <div className="t">تهيئة النظام</div>
+                  <div className="d">الإعدادات والكتب والترمات والدفعة — كله في خطوة واحدة.</div>
+                </div>
+                <div className="a">
+                  <Link className={`btn ${settings ? 'btn-outline' : 'btn-primary'} btn-sm`} to="/app/setup">
+                    {settings ? 'مراجعة التهيئة' : 'افتح التهيئة'}
+                  </Link>
+                </div>
+              </div>
+            )}
+            {can.editSettings(profile.role) && (
+              <div className="row">
+                <div className="dot" aria-hidden="true">
+                  ⚙️
+                </div>
+                <div>
+                  <div className="t">الإعدادات</div>
+                  <div className="d">الأوزان والحدود وقواعد التأخير — كلها بتتعدل من الشاشة.</div>
+                </div>
+                <div className="a">
+                  <Link className="btn btn-outline btn-sm" to="/app/settings">
+                    تعديل الإعدادات
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

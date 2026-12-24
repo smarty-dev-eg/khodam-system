@@ -3,15 +3,8 @@ import { Link } from 'react-router-dom';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth, can } from '../lib/auth';
-import {
-  BASE_BATCH,
-  BASE_BOOKS,
-  BASE_POLICY,
-  BASE_SETTINGS,
-  BASE_TERMS,
-} from '../lib/setupData';
-import CopticCross from '../components/CopticCross';
-import Ornament from '../components/Ornament';
+import { BASE_BATCH, BASE_BOOKS, BASE_POLICY, BASE_SETTINGS, BASE_TERMS } from '../lib/setupData';
+import { useToast } from '../components/Toast';
 
 interface PlanItem {
   path: string;
@@ -21,7 +14,11 @@ interface PlanItem {
 
 function plan(): PlanItem[] {
   return [
-    { path: 'settings/system', label: 'الإعدادات (الأوزان والحدود وقواعد التأخير)', data: BASE_SETTINGS as unknown as Record<string, unknown> },
+    {
+      path: 'settings/system',
+      label: 'الإعدادات (الأوزان والحدود وقواعد التأخير)',
+      data: BASE_SETTINGS as unknown as Record<string, unknown>,
+    },
     { path: 'settings/policies', label: 'نص السياسات (نسخة أولية)', data: BASE_POLICY as unknown as Record<string, unknown> },
     ...BASE_BOOKS.map((b) => ({ path: `books/${b.id}`, label: `كتاب ${b.data.title}`, data: b.data })),
     ...BASE_TERMS.map((t) => ({ path: `terms/${t.id}`, label: t.data.name, data: t.data })),
@@ -31,6 +28,7 @@ function plan(): PlanItem[] {
 
 export default function Setup() {
   const { profile } = useAuth();
+  const toast = useToast();
   const items = plan();
   const [state, setState] = useState<'idle' | 'running' | 'done'>('idle');
   const [result, setResult] = useState<{ created: number; skipped: number } | null>(null);
@@ -45,9 +43,10 @@ export default function Setup() {
 
   if (!profile || !can.editSettings(profile.role)) {
     return (
-      <div className="card">
-        <h1>تهيئة النظام</h1>
-        <p className="muted">الشاشة دي للأب الكاهن أو المطور بس.</p>
+      <div className="empty-state-box">
+        <div className="state-box-icon">🔒</div>
+        <h4>تهيئة النظام</h4>
+        <p>الشاشة دي للأب الكاهن أو المطور بس.</p>
       </div>
     );
   }
@@ -74,6 +73,7 @@ export default function Setup() {
       }
       setResult({ created, skipped });
       setState('done');
+      toast.push(`اتكتب ${created} مستند، و${skipped} كان موجود فاتساب.`);
     } catch (e) {
       setError((e as Error).message);
       setState('idle');
@@ -81,44 +81,75 @@ export default function Setup() {
   };
 
   return (
-    <div className="stack">
-      <div className="login-head">
-        <CopticCross size={34} />
+    <>
+      <div className="page-head">
         <div>
-          <h1 style={{ marginBottom: 2 }}>تهيئة النظام</h1>
-          <span className="muted" style={{ fontSize: '0.84rem' }}>
-            خطوة واحدة، وبتتكرر بأمان
-          </span>
+          <h1>تهيئة النظام</h1>
+          <p className="sub">خطوة واحدة، وبتتكرر بأمان</p>
+        </div>
+        <div className="acts">
+          <button className="btn btn-primary" onClick={run} disabled={state === 'running'}>
+            {state === 'running' ? 'جاري التهيئة…' : 'تهيئة النظام دلوقتي'}
+          </button>
+          <Link className="btn btn-outline" to="/app/settings">
+            شاشة الإعدادات
+          </Link>
         </div>
       </div>
-      <Ornament />
 
       {exists && (
-        <div className="note ok">
+        <div className="success-msg">
           الإعدادات موجودة بالفعل. التشغيل تاني مش هيضيف ولا يغيّر حاجة — بيروح لللي ناقص بس.
         </div>
       )}
 
       <div className="card">
-        <h3>هيتعمل إيه</h3>
-        <p className="muted">
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            🧱
+          </span>
+          هيتعمل إيه
+        </div>
+        <div className="gold-line" />
+        <p className="card-note">
           المستندات دي بتتكتب بأسماء ثابتة، فلو موجودة بتتساب زي ما هي من غير أي تكرار أو تعديل.
         </p>
-        <ul className="muted" style={{ paddingInlineStart: 18, margin: 0 }}>
-          <li>الإعدادات: حضور وأسئلة ٥٠/٥٠، والمحاضرة ٢٥ + ٢٥، والحرمان بعد ٣ شهور من غير نوتة.</li>
-          <li>
-            أعمال السنة: خمسة مكوّنات × ٢٠٪ — مسابقة الكتاب المقدس، مسابقة المنهج الدراسي، تحضير
-            دروس الخدمة، مسابقة تسميع المزامير، مسابقة اللغة القبطية — وسطر منفصل للبونص/الخصم.
-          </li>
-          <li>أربع كتب، وعلى كل كتاب مواد المنهج الثمانية.</li>
-          <li>ترمين: ٢٠٢٦/١ (يوليو–ديسمبر) و٢٠٢٧/٢ (يناير–يونيو).</li>
-          <li>دفعة واحدة اسمها «الدفعة الحالية» مربوطة بترم ٢٠٢٧/٢ والكتاب الأول.</li>
-          <li>نص السياسات (نسخة أولية تُستبدل بنص الأب الكاهن).</li>
-        </ul>
+        <div className="lines" style={{ marginTop: 10 }}>
+          <div className="line">
+            <span>الإعدادات</span>
+            <b>حضور وأسئلة ٥٠/٥٠، والمحاضرة ٢٥ + ٢٥، والحرمان بعد ٣ شهور من غير نوتة</b>
+          </div>
+          <div className="line">
+            <span>أعمال السنة</span>
+            <b>خمسة مكوّنات × ٢٠٪ + سطر بونص/خصم منفصل</b>
+          </div>
+          <div className="line">
+            <span>الكتب</span>
+            <b>أربع كتب، وعلى كل كتاب مواد المنهج الثمانية</b>
+          </div>
+          <div className="line">
+            <span>الترمات</span>
+            <b>٢٠٢٦/١ (يوليو–ديسمبر) و٢٠٢٧/٢ (يناير–يونيو)</b>
+          </div>
+          <div className="line">
+            <span>الدفعة</span>
+            <b>دفعة واحدة اسمها «الدفعة الحالية» مربوطة بترم ٢٠٢٧/٢ والكتاب الأول</b>
+          </div>
+          <div className="line">
+            <span>السياسات</span>
+            <b>نص نسخة أولية تُستبدل بنص الأب الكاهن</b>
+          </div>
+        </div>
       </div>
 
-      <div className="card card-flat">
-        <h3>المستندات ({items.length})</h3>
+      <div className="card">
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            🗂️
+          </span>
+          المستندات ({items.length})
+        </div>
+        <div className="gold-line" />
         <div className="table-wrap">
           <table>
             <thead>
@@ -130,8 +161,12 @@ export default function Setup() {
             <tbody>
               {items.map((i) => (
                 <tr key={i.path}>
-                  <td dir="ltr" style={{ fontSize: '0.78rem' }}>{i.path}</td>
-                  <td>{i.label}</td>
+                  <td data-label="المسار">
+                    <span className="code-badge" dir="ltr">
+                      {i.path}
+                    </span>
+                  </td>
+                  <td data-label="إيه ده">{i.label}</td>
                 </tr>
               ))}
             </tbody>
@@ -139,22 +174,13 @@ export default function Setup() {
         </div>
       </div>
 
-      {error && <div className="note danger">{error}</div>}
+      {error && <div className="danger-msg">{error}</div>}
       {result && (
-        <div className="note ok">
+        <div className="success-msg">
           اتكتب {result.created} مستند، و{result.skipped} كان موجود فاتساب. تقدر تفتح شاشة الإعدادات
           والحضور دلوقتي.
         </div>
       )}
-
-      <div className="row">
-        <button className="btn-primary" onClick={run} disabled={state === 'running'}>
-          {state === 'running' ? 'جاري التهيئة…' : 'تهيئة النظام دلوقتي'}
-        </button>
-        <Link className="btn btn-ghost" to="/app/settings">
-          شاشة الإعدادات
-        </Link>
-      </div>
-    </div>
+    </>
   );
 }

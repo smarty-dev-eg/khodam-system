@@ -4,11 +4,25 @@ import { useAuth } from '../lib/auth';
 import { useSettings } from '../lib/settings';
 import { getNote, listNotesForStudent, saveNote } from '../lib/data';
 import { arabicDate, isoDaysAgo, todayISO } from '../lib/dates';
+import { useToast } from '../components/Toast';
 import type { SpiritualNote } from '../lib/types';
+
+const STATUS_LABEL: Record<SpiritualNote['status'], string> = {
+  draft: 'مسودة',
+  submitted: 'تحت المراجعة',
+  reviewed: 'معتمدة',
+};
+
+const STATUS_CHIP: Record<SpiritualNote['status'], string> = {
+  draft: 'chip',
+  submitted: 'chip warn',
+  reviewed: 'chip ok',
+};
 
 export default function NoteEntry() {
   const { profile } = useAuth();
   const { settings } = useSettings();
+  const toast = useToast();
   const [date, setDate] = useState(todayISO());
   const [items, setItems] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState('');
@@ -16,7 +30,6 @@ export default function NoteEntry() {
   const [recent, setRecent] = useState<SpiritualNote[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
   const daysBack = settings?.notes.entryDaysBack ?? 1;
   const allowed = Array.from({ length: daysBack + 1 }, (_, i) => isoDaysAgo(i));
@@ -24,11 +37,10 @@ export default function NoteEntry() {
   useEffect(() => {
     if (!profile?.linkedId) return;
     listNotesForStudent(profile.linkedId).then((n) => setRecent(n.slice(0, 10))).catch(() => undefined);
-  }, [profile, message]);
+  }, [profile, status]);
 
   useEffect(() => {
     if (!profile?.linkedId) return;
-    setMessage(null);
     getNote(profile.linkedId, date)
       .then((existing) => {
         setItems(existing?.items ?? {});
@@ -38,8 +50,23 @@ export default function NoteEntry() {
       .catch(() => undefined);
   }, [profile, date]);
 
-  if (!settings) return <p className="muted">جاري تحميل الإعدادات…</p>;
-  if (!profile?.linkedId) return <p className="muted">حسابك مش مربوط بملف دارس.</p>;
+  if (!settings) {
+    return (
+      <div className="loading-state-box">
+        <div className="state-box-icon">⏳</div>
+        <p>جاري تحميل الإعدادات…</p>
+      </div>
+    );
+  }
+  if (!profile?.linkedId) {
+    return (
+      <div className="empty-state-box">
+        <div className="state-box-icon">⚠️</div>
+        <h4>حسابك مش مربوط بملف دارس</h4>
+        <p>كلّم أمين الخدمة عشان يربط حسابك بملفك.</p>
+      </div>
+    );
+  }
 
   const linkedId = profile.linkedId;
   const locked = status === 'reviewed';
@@ -48,7 +75,6 @@ export default function NoteEntry() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setMessage(null);
     try {
       await saveNote(
         {
@@ -63,7 +89,7 @@ export default function NoteEntry() {
         profile.name,
       );
       setStatus('submitted');
-      setMessage('اتقدّمت النوتة للمراجعة.');
+      toast.push('اتقدّمت النوتة للمراجعة.');
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -72,52 +98,49 @@ export default function NoteEntry() {
   };
 
   return (
-    <div className="stack">
-      <div>
-        <h1>النوتة الروحية</h1>
-        <p className="muted">
-          بتتسجل النهارده وأمس بس — الأيام اللي فاتت بتتقفل، والتعديل عليها بطلب مراجعة.
-        </p>
-      </div>
-
-      <div className="card card-flat">
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label>اليوم</label>
-          <div className="row">
-            {allowed.map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`tab${date === d ? ' active' : ''}`}
-                onClick={() => setDate(d)}
-              >
-                {d === todayISO() ? 'النهارده' : 'أمس'} · {arabicDate(d).split('،')[0]}
-              </button>
-            ))}
-          </div>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>النوتة الروحية</h1>
+          <p className="sub">
+            بتتسجل النهارده وأمس بس — الأيام اللي فاتت بتتقفل، والتعديل عليها بطلب مراجعة.
+          </p>
+        </div>
+        <div className="acts">
+          <span className={STATUS_CHIP[status]}>{STATUS_LABEL[status]}</span>
         </div>
       </div>
 
+      <div className="seg">
+        {allowed.map((d) => (
+          <button
+            key={d}
+            type="button"
+            className={date === d ? 'on' : ''}
+            onClick={() => setDate(d)}
+          >
+            {d === todayISO() ? 'النهارده' : 'أمس'} · {arabicDate(d).split('،')[0]}
+          </button>
+        ))}
+      </div>
+
       <form className="card" onSubmit={submit}>
-        <h3>{arabicDate(date)}</h3>
-        <div className="grid two">
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            📖
+          </span>
+          {arabicDate(date)}
+        </div>
+        <div className="gold-line" />
+
+        <div className="subjects-grid">
           {settings.notes.items.map((item) => (
             <label
               key={item.key}
-              style={{
-                display: 'flex',
-                gap: 10,
-                alignItems: 'center',
-                border: '1px solid var(--line)',
-                borderRadius: 12,
-                padding: '10px 12px',
-                fontWeight: 500,
-                marginBottom: 0,
-              }}
+              className={`subject-checkbox${items[item.key] ? ' checked' : ''}`}
             >
               <input
                 type="checkbox"
-                style={{ width: 20, height: 20, minHeight: 20, accentColor: '#0f766e' }}
                 checked={Boolean(items[item.key])}
                 disabled={locked}
                 onChange={(e) => setItems((prev) => ({ ...prev, [item.key]: e.target.checked }))}
@@ -127,7 +150,7 @@ export default function NoteEntry() {
           ))}
         </div>
 
-        <div className="field" style={{ marginTop: 14 }}>
+        <div className="form-group" style={{ marginTop: 16 }}>
           <label htmlFor="note">ملاحظة (اختياري)</label>
           <textarea
             id="note"
@@ -138,35 +161,30 @@ export default function NoteEntry() {
           />
         </div>
 
-        {locked && (
-          <div className="note ok" style={{ marginBottom: 12 }}>
-            النوتة دي اتعتمدت من الخادم — مينفعش تتعدل.
-          </div>
-        )}
-        {error && <div className="note danger" style={{ marginBottom: 12 }}>{error}</div>}
-        {message && <div className="note ok" style={{ marginBottom: 12 }}>{message}</div>}
+        {locked && <div className="success-msg">النوتة دي اتعتمدت من الخادم — مينفعش تتعدل.</div>}
+        {error && <div className="danger-msg">{error}</div>}
 
-        <button className="btn-primary btn-block" type="submit" disabled={busy || locked}>
+        <button className="btn btn-primary btn-block" type="submit" disabled={busy || locked}>
           {busy ? 'جاري الحفظ…' : status === 'submitted' ? 'تحديث النوتة المقدَّمة' : 'تقديم النوتة'}
         </button>
       </form>
 
       <div className="card">
-        <h3>آخر النوتات</h3>
-        {recent.length === 0 && <p className="muted" style={{ marginBottom: 0 }}>مفيش نوتات مسجلة لسه.</p>}
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            🗂️
+          </span>
+          آخر النوتات
+        </div>
+        <div className="gold-line" />
+        {recent.length === 0 && <div className="empty">مفيش نوتات مسجلة لسه.</div>}
         {recent.map((n) => (
-          <div className="student-row" key={n.id}>
-            <div>{arabicDate(n.date)}</div>
-            <span
-              className={`badge${
-                n.status === 'reviewed' ? '' : n.status === 'submitted' ? ' warn' : ' neutral'
-              }`}
-            >
-              {n.status === 'reviewed' ? 'معتمدة' : n.status === 'submitted' ? 'تحت المراجعة' : 'مسودة'}
-            </span>
+          <div className="line" key={n.id}>
+            <span>{arabicDate(n.date)}</span>
+            <span className={STATUS_CHIP[n.status]}>{STATUS_LABEL[n.status]}</span>
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

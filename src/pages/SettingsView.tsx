@@ -3,6 +3,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../lib/auth';
 import { useSettings, type Settings } from '../lib/settings';
+import { useToast } from '../components/Toast';
 import { Link } from 'react-router-dom';
 
 function Num({
@@ -19,7 +20,7 @@ function Num({
   hint?: string;
 }) {
   return (
-    <div className="field">
+    <div className="form-group">
       <label>{label}</label>
       <input
         type="number"
@@ -28,7 +29,7 @@ function Num({
         value={Number.isFinite(value) ? value : 0}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      {hint && <div className="hint">{hint}</div>}
+      {hint && <div className="footnote">{hint}</div>}
     </div>
   );
 }
@@ -36,9 +37,9 @@ function Num({
 export default function SettingsView() {
   const { profile } = useAuth();
   const { settings, error } = useSettings();
+  const toast = useToast();
   const [draft, setDraft] = useState<Settings | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,17 +48,26 @@ export default function SettingsView() {
 
   if (!draft) {
     return (
-      <div className="card">
-        <h1>الإعدادات لسه مش متظبطة</h1>
-        <p className="muted">
-          النظام محتاج تهيئة أولى: الإعدادات والكتب والترمات والدفعة. ده بيحصل من شاشة واحدة،
-          من غير أي سكربت.
-        </p>
-        <Link className="btn btn-primary" to="/app/setup">
-          افتح تهيئة النظام
-        </Link>
-        {error && <p className="muted" style={{ marginTop: 10, fontSize: '0.8rem' }}>{error}</p>}
-      </div>
+      <>
+        <div className="page-head">
+          <div>
+            <h1>إعدادات النظام</h1>
+            <p className="sub">النظام محتاج تهيئة أولى</p>
+          </div>
+        </div>
+        <div className="empty-state-box">
+          <div className="state-box-icon">⚙️</div>
+          <h4>الإعدادات لسه مش متظبطة</h4>
+          <p>
+            النظام محتاج تهيئة أولى: الإعدادات والكتب والترمات والدفعة. ده بيحصل من شاشة واحدة، من
+            غير أي سكربت.
+          </p>
+          <Link className="btn btn-primary" to="/app/setup">
+            افتح تهيئة النظام
+          </Link>
+          {error && <div className="error-state-detail">{error}</div>}
+        </div>
+      </>
     );
   }
 
@@ -70,7 +80,6 @@ export default function SettingsView() {
   const save = async () => {
     if (!profile) return;
     setBusy(true);
-    setMessage(null);
     setSaveError(null);
     try {
       await setDoc(
@@ -78,7 +87,7 @@ export default function SettingsView() {
         { ...draft, updatedAt: serverTimestamp(), updatedBy: profile.uid },
         { merge: true },
       );
-      setMessage('اتحفظت الإعدادات. أي حساب هيفتح الشاشة من جديد هيقرأ الأرقام الجديدة.');
+      toast.push('اتحفظت الإعدادات.');
     } catch (e) {
       setSaveError((e as Error).message);
     } finally {
@@ -87,23 +96,43 @@ export default function SettingsView() {
   };
 
   return (
-    <div className="stack">
-      <div>
-        <h1>إعدادات النظام</h1>
-        <p className="muted">
-          كل رقم هنا بيتقرأ منه في شاشات الحضور والنوتة وأعمال السنة. مفيش رقم ثابت في الكود.
-          للتغيير لترم واحد بس، اعمل مستند <code>settings/term_&lt;termId&gt;</code> بالقيم المختلفة.
-        </p>
-        <div className="note warn">
-          المرحلة الحالية بتسجل الحضور والدرجات خام، وبتعرض نسبة الحضور بس. حدود الامتحان
-          ومكوّنات أعمال السنة محفوظة هنا كإعدادات، لكن مفيش أهلية ولا نجاح/رسوب بيتحسب
-          لحد ما القواعد النهائية تتقرر.
+    <>
+      <div className="page-head">
+        <div>
+          <h1>إعدادات النظام</h1>
+          <p className="sub">
+            كل رقم هنا بيتقرأ منه في شاشات الحضور والنوتة وأعمال السنة. مفيش رقم ثابت في الكود.
+          </p>
+        </div>
+        <div className="acts">
+          <button className="btn btn-primary" onClick={save} disabled={busy}>
+            {busy ? 'جاري الحفظ…' : 'حفظ الإعدادات'}
+          </button>
+          <button
+            className="btn btn-outline"
+            onClick={() => setDraft(structuredClone(draft))}
+            disabled={busy}
+          >
+            تجاهل التغييرات
+          </button>
         </div>
       </div>
 
+      <div className="warning-msg">
+        المرحلة الحالية بتسجل الحضور والدرجات خام، وبتعرض نسبة الحضور بس. حدود الامتحان ومكوّنات
+        أعمال السنة محفوظة هنا كإعدادات، لكن مفيش أهلية ولا نجاح/رسوب بيتحسب لحد ما القواعد النهائية
+        تتقرر.
+      </div>
+
       <div className="card">
-        <h2>الحضور</h2>
-        <div className="grid two">
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            ✅
+          </span>
+          الحضور
+        </div>
+        <div className="gold-line" />
+        <div className="form-grid">
           <Num
             label="وزن الحضور %"
             value={draft.attendanceWeights.attendancePercent}
@@ -147,7 +176,9 @@ export default function SettingsView() {
           />
         </div>
 
-        <h3 style={{ marginTop: 10 }}>قواعد التأخير (وحدات غياب)</h3>
+        <div className="block-head">
+          <h3>قواعد التأخير (وحدات غياب)</h3>
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -160,33 +191,33 @@ export default function SettingsView() {
             <tbody>
               {draft.lateRules.map((r, i) => (
                 <tr key={i}>
-                  <td>
+                  <td data-label="من دقيقة">
                     <input
+                      className="quick-eval-input"
                       type="number"
                       value={r.fromMinutes}
-                      style={{ width: 90 }}
                       onChange={(e) =>
                         patch((d) => (d.lateRules[i].fromMinutes = Number(e.target.value)))
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="المحاضرة الأولى">
                     <input
+                      className="quick-eval-input"
                       type="number"
                       step="0.25"
                       value={r.firstLectureUnits}
-                      style={{ width: 90 }}
                       onChange={(e) =>
                         patch((d) => (d.lateRules[i].firstLectureUnits = Number(e.target.value)))
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="المحاضرة التانية">
                     <input
+                      className="quick-eval-input"
                       type="number"
                       step="0.25"
                       value={r.secondLectureUnits}
-                      style={{ width: 90 }}
                       onChange={(e) =>
                         patch((d) => (d.lateRules[i].secondLectureUnits = Number(e.target.value)))
                       }
@@ -197,11 +228,11 @@ export default function SettingsView() {
             </tbody>
           </table>
         </div>
-        <p className="muted" style={{ fontSize: '0.8rem', marginTop: 8 }}>
+        <p className="footnote">
           الدقايق محسوبة من بداية اليوم الدراسي. ٠ = حاضر، ٠٫٢٥ = ربع محاضرة، ١ = غياب كامل.
         </p>
 
-        <div className="grid two" style={{ marginTop: 10 }}>
+        <div className="form-grid" style={{ marginTop: 12 }}>
           <Num
             label="حد الغياب المتقطع"
             value={draft.absenceLimits.scattered}
@@ -226,8 +257,14 @@ export default function SettingsView() {
       </div>
 
       <div className="card">
-        <h2>النوتة الروحية</h2>
-        <div className="grid two">
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            📖
+          </span>
+          النوتة الروحية
+        </div>
+        <div className="gold-line" />
+        <div className="form-grid">
           <Num
             label="أقل نسبة إنجيل وصلاة %"
             value={draft.notes.minBiblePrayerPercent}
@@ -264,7 +301,13 @@ export default function SettingsView() {
       </div>
 
       <div className="card">
-        <h2>أعمال السنة</h2>
+        <div className="card-title">
+          <span className="icon" aria-hidden="true">
+            📊
+          </span>
+          أعمال السنة
+        </div>
+        <div className="gold-line" />
         <div className="table-wrap">
           <table>
             <thead>
@@ -277,22 +320,24 @@ export default function SettingsView() {
             <tbody>
               {draft.work.components.map((c, i) => (
                 <tr key={c.key}>
-                  <td>{c.label}</td>
-                  <td>
+                  <td data-label="المكوّن">
+                    <span className="staff-name">{c.label}</span>
+                  </td>
+                  <td data-label="الوزن %">
                     <input
+                      className="quick-eval-input"
                       type="number"
                       value={c.weightPercent}
-                      style={{ width: 90 }}
                       onChange={(e) =>
                         patch((d) => (d.work.components[i].weightPercent = Number(e.target.value)))
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="الدرجة العظمى">
                     <input
+                      className="quick-eval-input"
                       type="number"
                       value={c.maxScore}
-                      style={{ width: 90 }}
                       onChange={(e) =>
                         patch((d) => (d.work.components[i].maxScore = Number(e.target.value)))
                       }
@@ -303,16 +348,17 @@ export default function SettingsView() {
             </tbody>
           </table>
         </div>
-        <p className="muted" style={{ fontSize: '0.8rem', marginTop: 8 }}>
-          إجمالي الأوزان الحالي:{' '}
-          {draft.work.components.reduce((s, c) => s + c.weightPercent, 0)}%
+        <p className="footnote">
+          إجمالي الأوزان الحالي: {draft.work.components.reduce((s, c) => s + c.weightPercent, 0)}%
         </p>
 
-        <div className="note" style={{ marginTop: 12 }}>
-          <b>{draft.work.adjustment?.label ?? 'البونص / خصم أعمال السنة'}</b> — سطر منفصل مش مكوّن:
-          بيتضاف أو بيتخصم بعد مجموع المكوّنات الخمسة.
+        <div className="note-card" style={{ marginTop: 12 }}>
+          <div className="note-body">
+            <b>{draft.work.adjustment?.label ?? 'البونص / خصم أعمال السنة'}</b> — سطر منفصل مش مكوّن:
+            بيتضاف أو بيتخصم بعد مجموع المكوّنات الخمسة.
+          </div>
         </div>
-        <div className="grid two" style={{ marginTop: 10 }}>
+        <div className="form-grid" style={{ marginTop: 12 }}>
           <Num
             label="بونص افتراضي %"
             value={draft.work.adjustment?.defaultBonusPercent ?? 0}
@@ -326,17 +372,20 @@ export default function SettingsView() {
         </div>
       </div>
 
-      {saveError && <div className="note danger">{saveError}</div>}
-      {message && <div className="note ok">{message}</div>}
+      {saveError && <div className="danger-msg">{saveError}</div>}
 
-      <div className="row">
-        <button className="btn-primary" onClick={save} disabled={busy}>
+      <div className="btn-row" style={{ marginBottom: 24 }}>
+        <button className="btn btn-primary" onClick={save} disabled={busy}>
           {busy ? 'جاري الحفظ…' : 'حفظ الإعدادات'}
         </button>
-        <button className="btn-ghost" onClick={() => setDraft(structuredClone(draft))} disabled={busy}>
+        <button
+          className="btn btn-outline"
+          onClick={() => setDraft(structuredClone(draft))}
+          disabled={busy}
+        >
           تجاهل التغييرات
         </button>
       </div>
-    </div>
+    </>
   );
 }
