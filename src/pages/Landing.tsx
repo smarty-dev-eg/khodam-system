@@ -250,6 +250,10 @@ export default function Landing() {
                       {c.label} — {c.weightPercent}%
                     </li>
                   ))}
+                  <li>
+                    {settings.work.adjustment?.label ?? 'البونص / خصم أعمال السنة'} — سطر منفصل،
+                    بيتضاف أو بيتخصم بعد مجموع المكوّنات.
+                  </li>
                   <li>دخول الامتحان محتاج إجمالي أكبر من {settings.thresholds.workPercent}%.</li>
                 </ul>
               </div>

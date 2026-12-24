@@ -26,12 +26,6 @@ export interface WorkComponent {
   maxScore: number;
 }
 
-export interface BonusRule {
-  /** آخر شهر مسموح (١–١٢) */
-  untilMonth: number;
-  bonusPercent: number;
-}
-
 export interface NoteItem {
   key: string;
   label: string;
@@ -61,8 +55,8 @@ export interface Settings {
   };
   work: {
     components: WorkComponent[];
-    bonusRules: BonusRule[];
-    extraRecitationBonusPercent: number;
+    /** سطر منفصل (مش مكوّن): بيتضاف أو بيتخصم بعد مجموع المكوّنات */
+    adjustment: { label: string; defaultBonusPercent: number; defaultDeductionPercent: number };
   };
   studentCode: { prefix: string; sequenceDigits: number; randomLength: number };
   terms: {

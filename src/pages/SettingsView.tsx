@@ -307,6 +307,23 @@ export default function SettingsView() {
           إجمالي الأوزان الحالي:{' '}
           {draft.work.components.reduce((s, c) => s + c.weightPercent, 0)}%
         </p>
+
+        <div className="note" style={{ marginTop: 12 }}>
+          <b>{draft.work.adjustment?.label ?? 'البونص / خصم أعمال السنة'}</b> — سطر منفصل مش مكوّن:
+          بيتضاف أو بيتخصم بعد مجموع المكوّنات الخمسة.
+        </div>
+        <div className="grid two" style={{ marginTop: 10 }}>
+          <Num
+            label="بونص افتراضي %"
+            value={draft.work.adjustment?.defaultBonusPercent ?? 0}
+            onChange={(v) => patch((d) => (d.work.adjustment.defaultBonusPercent = v))}
+          />
+          <Num
+            label="خصم افتراضي %"
+            value={draft.work.adjustment?.defaultDeductionPercent ?? 0}
+            onChange={(v) => patch((d) => (d.work.adjustment.defaultDeductionPercent = v))}
+          />
+        </div>
       </div>
 
       {saveError && <div className="note danger">{saveError}</div>}

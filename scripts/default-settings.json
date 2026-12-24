@@ -80,13 +80,13 @@
     "components": [
       {
         "key": "bible",
-        "label": "مسابقات الكتاب المقدس",
+        "label": "مسابقة الكتاب المقدس",
         "weightPercent": 20,
         "maxScore": 100
       },
       {
         "key": "curriculum",
-        "label": "مسابقات كتاب المنهج",
+        "label": "مسابقة المنهج الدراسي",
         "weightPercent": 20,
         "maxScore": 100
       },
@@ -97,41 +97,23 @@
         "maxScore": 50
       },
       {
-        "key": "recitation",
-        "label": "تسميع جزء من صلاة باكر",
+        "key": "psalms",
+        "label": "مسابقة تسميع المزامير",
         "weightPercent": 20,
         "maxScore": 100
       },
       {
         "key": "coptic",
-        "label": "اللغة القبطية",
+        "label": "مسابقة اللغة القبطية",
         "weightPercent": 20,
         "maxScore": 100
       }
     ],
-    "bonusRules": [
-      {
-        "untilMonth": 8,
-        "bonusPercent": 6
-      },
-      {
-        "untilMonth": 9,
-        "bonusPercent": 2
-      },
-      {
-        "untilMonth": 10,
-        "bonusPercent": 0
-      },
-      {
-        "untilMonth": 11,
-        "bonusPercent": -2
-      },
-      {
-        "untilMonth": 12,
-        "bonusPercent": -10
-      }
-    ],
-    "extraRecitationBonusPercent": 5
+    "adjustment": {
+      "label": "البونص / خصم أعمال السنة",
+      "defaultBonusPercent": 0,
+      "defaultDeductionPercent": 0
+    }
   },
   "studentCode": {
     "prefix": "KH",
