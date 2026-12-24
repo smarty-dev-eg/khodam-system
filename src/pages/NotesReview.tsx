@@ -6,6 +6,7 @@ import { arabicDate } from '../lib/dates';
 import { useToast } from '../components/Toast';
 import Modal from '../components/Modal';
 import type { SpiritualNote } from '../lib/types';
+import Icon from '../components/Icon';
 
 export default function NotesReview() {
   const { profile } = useAuth();
@@ -65,14 +66,14 @@ export default function NotesReview() {
       {error && <div className="danger-msg">{error}</div>}
       {loading && (
         <div className="loading-state-box">
-          <div className="state-box-icon">⏳</div>
+          <div className="state-box-icon"><Icon name="clock" size={30} /></div>
           <p>جاري التحميل…</p>
         </div>
       )}
 
       {!loading && notes.length === 0 && (
         <div className="empty-state-box">
-          <div className="state-box-icon">📭</div>
+          <div className="state-box-icon"><Icon name="inbox" size={30} /></div>
           <h4>مفيش نوتات مستنية المراجعة</h4>
           <p>أول ما دارس يقدّم نوتته هتظهر هنا.</p>
         </div>
@@ -133,7 +134,7 @@ export default function NotesReview() {
       <Modal
         open={Boolean(current)}
         title="مراجعة نوتة"
-        icon="🔍"
+        icon="search"
         onClose={() => setOpenId(null)}
         footer={
           current && (

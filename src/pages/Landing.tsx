@@ -3,6 +3,7 @@ import { useSettings } from '../lib/settings';
 import { ROLE_LABELS } from '../lib/types';
 import CopticCross from '../components/CopticCross';
 import PublicShell from '../components/PublicShell';
+import Icon, { type IconName } from '../components/Icon';
 
 const SERVICE = 'كنيسة السيدة العذراء ومار يوحنا الحبيب، فيصل';
 
@@ -24,12 +25,12 @@ const SATURDAY = [
   ['٨:٤٥ – ٩:٠٠', 'الختام', 'أسئلة ومسابقات ومتابعة النوتة والصلاة'],
 ];
 
-const NEWS = [
-  { icon: '📢', label: 'إعلانات رسمية', text: 'كل إعلان رسمي بيظهر هنا أول ما ينزل.' },
-  { icon: '📝', label: 'فتح باب التقديم', text: 'موعد استقبال الدفعة الجديدة بيتعلن قبل الصيف.' },
-  { icon: '🗓️', label: 'مواعيد الامتحانات المركزية', text: 'جدول امتحانات الترم بينزل قبلها.' },
-  { icon: '⛪', label: 'أيام روحية ومؤتمرات', text: 'مواعيد الأيام الروحية والمؤتمرات.' },
-  { icon: '🎓', label: 'أخبار الدفعات والخريجين', text: 'تخرج دفعة جديدة ونتائجها.' },
+const NEWS: { icon: IconName; label: string; text: string }[] = [
+  { icon: 'megaphone', label: 'إعلانات رسمية', text: 'كل إعلان رسمي بيظهر هنا أول ما ينزل.' },
+  { icon: 'pencil', label: 'فتح باب التقديم', text: 'موعد استقبال الدفعة الجديدة بيتعلن قبل الصيف.' },
+  { icon: 'calendar', label: 'مواعيد الامتحانات المركزية', text: 'جدول امتحانات الترم بينزل قبلها.' },
+  { icon: 'cross', label: 'أيام روحية ومؤتمرات', text: 'مواعيد الأيام الروحية والمؤتمرات.' },
+  { icon: 'cap', label: 'أخبار الدفعات والخريجين', text: 'تخرج دفعة جديدة ونتائجها.' },
 ];
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -86,17 +87,17 @@ export default function Landing() {
         <div className="gold-line" style={{ margin: '10px auto 22px' }} />
         <div className="grid-3">
           <div className="vision-card">
-            <span className="icon" aria-hidden="true">☩</span>
+            <span className="icon" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}><Icon name="cross" size={40} /></span>
             <h3>رؤية الاجتماع</h3>
             <p className="sub-note">إعداد جيل خادم يخدم في ريعان شبابه، ويتعلّم قبل ما يعلّم.</p>
           </div>
           <div className="vision-card">
-            <span className="icon" aria-hidden="true">📖</span>
+            <span className="icon" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}><Icon name="book" size={40} /></span>
             <h3>رسالة التأسيس</h3>
             <p className="sub-note">التعليم بالمعايشة والتلمذة والتكوين.</p>
           </div>
           <div className="vision-card">
-            <span className="icon" aria-hidden="true">🎯</span>
+            <span className="icon" aria-hidden="true" style={{ display: 'flex', justifyContent: 'center' }}><Icon name="target" size={40} /></span>
             <h3>رؤية الخادم الخريج</h3>
             <p className="sub-note">
               أرثوذكسي صحيح العقيدة والفكر، متأصل كنسيًا، عميق روحيًا، مفكر ومبدع، واعي لعصره،
@@ -265,7 +266,9 @@ export default function Landing() {
           <div className="grid-3">
             {NEWS.map((n) => (
               <div className="news-card" key={n.label}>
-                <span aria-hidden="true">{n.icon}</span>
+                <span aria-hidden="true" style={{ color: 'var(--gold)', display: 'inline-block' }}>
+                  <Icon name={n.icon} size={26} />
+                </span>
                 <h3>{n.label}</h3>
                 <p>{n.text}</p>
               </div>

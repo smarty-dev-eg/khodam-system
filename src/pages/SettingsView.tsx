@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useSettings, type Settings } from '../lib/settings';
 import { useToast } from '../components/Toast';
 import { Link } from 'react-router-dom';
+import Icon from '../components/Icon';
 
 function Num({
   label,
@@ -56,7 +57,7 @@ export default function SettingsView() {
           </div>
         </div>
         <div className="empty-state-box">
-          <div className="state-box-icon">⚙️</div>
+          <div className="state-box-icon"><Icon name="settings" size={30} /></div>
           <h4>الإعدادات لسه مش متظبطة</h4>
           <p>
             النظام محتاج تهيئة أولى: الإعدادات والكتب والترمات والدفعة. ده بيحصل من شاشة واحدة، من
@@ -126,9 +127,7 @@ export default function SettingsView() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            ✅
-          </span>
+          <Icon name="check" />
           الحضور
         </div>
         <div className="gold-line" />
@@ -258,9 +257,7 @@ export default function SettingsView() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            📖
-          </span>
+          <Icon name="book" />
           النوتة الروحية
         </div>
         <div className="gold-line" />
@@ -302,9 +299,7 @@ export default function SettingsView() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            📊
-          </span>
+          <Icon name="chart" />
           أعمال السنة
         </div>
         <div className="gold-line" />

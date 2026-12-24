@@ -5,6 +5,7 @@ import type { Batch, Student } from '../lib/types';
 import { useSettings } from '../lib/settings';
 import { summarizeAttendance } from '../lib/attendance';
 import type { AttendanceRecord } from '../lib/types';
+import Icon from '../components/Icon';
 
 const STATUS_LABEL: Record<Student['status'], string> = {
   active: 'منتظم',
@@ -94,7 +95,7 @@ export default function Students() {
 
       <div className="toolbar">
         <label className="search">
-          <span aria-hidden="true">🔍</span>
+          <span aria-hidden="true"><Icon name="search" size={16} /></span>
           <input
             type="search"
             placeholder="بحث بالاسم أو الكود أو البريد أو التليفون"
@@ -126,14 +127,14 @@ export default function Students() {
       {error && <div className="danger-msg">{error}</div>}
       {loading && (
         <div className="loading-state-box">
-          <div className="state-box-icon">⏳</div>
+          <div className="state-box-icon"><Icon name="clock" size={30} /></div>
           <p>جاري التحميل…</p>
         </div>
       )}
 
       {!loading && filtered.length === 0 && (
         <div className="empty-state-box">
-          <div className="state-box-icon">👥</div>
+          <div className="state-box-icon"><Icon name="users" size={30} /></div>
           <h4>{students.length === 0 ? 'مفيش دارسين مسجلين لسه' : 'مفيش نتائج مطابقة'}</h4>
           <p>
             {students.length === 0
@@ -185,7 +186,7 @@ export default function Students() {
                           title="تعديل بيانات الدارس"
                           aria-label={`تعديل ${s.name}`}
                         >
-                          ✎
+                          <Icon name="pencil" size={18} />
                         </Link>
                       </div>
                     </td>

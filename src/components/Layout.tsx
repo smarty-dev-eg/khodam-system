@@ -3,13 +3,14 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, can } from '../lib/auth';
 import { ROLE_LABELS } from '../lib/types';
 import CopticCross from './CopticCross';
+import Icon, { type IconName } from './Icon';
 
 export const SERVICE_NAME = 'كنيسة السيدة العذراء ومار يوحنا الحبيب، فيصل';
 
 interface NavItem {
   to: string;
   label: string;
-  icon: string;
+  icon: IconName;
   end?: boolean;
 }
 
@@ -42,7 +43,7 @@ export default function Layout() {
     return (
       <div className="container">
         <div className="empty-state-box">
-          <div className="state-box-icon">⚠️</div>
+          <div className="state-box-icon"><Icon name="alert" size={30} /></div>
           <h4>الحساب مش متسجل في النظام</h4>
           <p>
             حساب الدخول موجود، لكن مفيش مستند في مجموعة <code className="code-badge">users</code> بالدور
@@ -57,25 +58,25 @@ export default function Layout() {
   }
 
   const daily: NavItem[] = [
-    { to: '/app', label: 'الرئيسية', icon: '🏠', end: true },
+    { to: '/app', label: 'الرئيسية', icon: 'home', end: true },
     ...(can.manageStudents(profile.role)
-      ? [{ to: '/app/students', label: 'الدارسين', icon: '👥' }]
+      ? [{ to: '/app/students', label: 'الدارسين', icon: 'users' }]
       : []),
     ...(can.recordAttendance(profile.role)
-      ? [{ to: '/app/attendance', label: 'حضور السبت', icon: '✅' }]
+      ? [{ to: '/app/attendance', label: 'حضور السبت', icon: 'check' }]
       : []),
     ...(profile.role === 'student'
-      ? [{ to: '/app/note', label: 'النوتة الروحية', icon: '📖' }]
+      ? [{ to: '/app/note', label: 'النوتة الروحية', icon: 'book' }]
       : []),
     ...(can.reviewNotes(profile.role)
-      ? [{ to: '/app/review', label: 'مراجعة النوتة', icon: '🔍' }]
+      ? [{ to: '/app/review', label: 'مراجعة النوتة', icon: 'search' }]
       : []),
   ];
 
   const admin: NavItem[] = can.editSettings(profile.role)
     ? [
-        { to: '/app/setup', label: 'تهيئة النظام', icon: '🧱' },
-        { to: '/app/settings', label: 'الإعدادات', icon: '⚙️' },
+        { to: '/app/setup', label: 'تهيئة النظام', icon: 'layers' },
+        { to: '/app/settings', label: 'الإعدادات', icon: 'settings' },
       ]
     : [];
 
@@ -100,7 +101,7 @@ export default function Layout() {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
         >
-          ☰
+          <Icon name="menu" size={22} />
         </button>
 
         <div className="brand">
@@ -131,7 +132,7 @@ export default function Layout() {
           {canSearch && (
             <form className="quick-search-wrap" onSubmit={search} role="search">
               <span className="quick-search-ico" aria-hidden="true">
-                🔍
+                <Icon name="search" size={16} />
               </span>
               <input
                 className="quick-search-input"
@@ -151,7 +152,7 @@ export default function Layout() {
               aria-expanded={bellOpen}
               onClick={() => setBellOpen((v) => !v)}
             >
-              🔔
+              <Icon name="bell" size={18} />
             </button>
             {bellOpen && (
               <div className="notif-dropdown">
@@ -195,7 +196,7 @@ export default function Layout() {
             onClick={() => logout().then(() => navigate('/login'))}
           >
             <span className="header-logout-label">خروج</span>
-            <span aria-hidden="true">⏻</span>
+            <span aria-hidden="true"><Icon name="power" size={16} /></span>
           </button>
         </div>
       </header>
@@ -213,7 +214,7 @@ export default function Layout() {
                   className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                 >
                   <span className="icon" aria-hidden="true">
-                    {item.icon}
+                    <Icon name={item.icon} size={17} />
                   </span>
                   {item.label}
                 </NavLink>
@@ -256,7 +257,7 @@ export default function Layout() {
             className={({ isActive }) => `mobile-nav-btn${isActive ? ' active' : ''}`}
           >
             <span className="mobile-nav-icon" aria-hidden="true">
-              {item.icon}
+              <Icon name={item.icon} size={19} />
             </span>
             <span className="mobile-nav-label">{item.label}</span>
           </NavLink>

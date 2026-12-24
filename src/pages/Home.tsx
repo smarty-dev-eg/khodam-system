@@ -5,6 +5,7 @@ import { ROLE_LABELS, type Student } from '../lib/types';
 import { getStudent, listNotesForStudent } from '../lib/data';
 import { useSettings } from '../lib/settings';
 import { arabicDate, isoDaysAgo, todayISO } from '../lib/dates';
+import Icon from '../components/Icon';
 
 const STATUS_LABEL: Record<Student['status'], string> = {
   active: 'منتظم',
@@ -39,7 +40,7 @@ export default function Home() {
       <div className="dashboard-header">
         <div>
           <h2>
-            <span aria-hidden="true">👋</span> أهلاً {profile.name || ''}
+            <span aria-hidden="true"><Icon name="user" size={16} /></span> أهلاً {profile.name || ''}
           </h2>
           <p style={{ opacity: 0.85, marginTop: 4 }}>
             {ROLE_LABELS[profile.role]} · {arabicDate(todayISO())}
@@ -88,9 +89,7 @@ export default function Home() {
           <div className="grid2">
             <div className="card">
               <div className="card-title">
-                <span className="icon" aria-hidden="true">
-                  📖
-                </span>
+                <Icon name="book" />
                 ملفي
               </div>
               <div className="gold-line" />
@@ -114,9 +113,7 @@ export default function Home() {
 
             <div className="card">
               <div className="card-title">
-                <span className="icon" aria-hidden="true">
-                  ✅
-                </span>
+                <Icon name="check" />
                 النوتة الروحية
               </div>
               <div className="gold-line" />
@@ -154,9 +151,7 @@ export default function Home() {
           <div className="card-head">
             <div>
               <div className="card-title">
-                <span className="icon" aria-hidden="true">
-                  ⚡
-                </span>
+                <Icon name="bolt" />
                 المهام السريعة
               </div>
               <p className="card-note">اللي يخص دورك بس — كل إجراء بيفتح شاشته.</p>
@@ -166,9 +161,7 @@ export default function Home() {
           <div className="rows">
             {can.recordAttendance(profile.role) && (
               <div className="row">
-                <div className="dot" aria-hidden="true">
-                  ✅
-                </div>
+                <div className="dot" aria-hidden="true"><Icon name="check" size={20} /></div>
                 <div>
                   <div className="t">حضور السبت</div>
                   <div className="d">افتح سبت، سجّل النزول، والنظام يحسب وحدات الغياب والنسبة.</div>
@@ -182,9 +175,7 @@ export default function Home() {
             )}
             {can.manageStudents(profile.role) && (
               <div className="row">
-                <div className="dot" aria-hidden="true">
-                  👥
-                </div>
+                <div className="dot" aria-hidden="true"><Icon name="users" size={20} /></div>
                 <div>
                   <div className="t">الدارسين</div>
                   <div className="d">قائمة الدارسين، البحث، الإضافة، والتعديل — والكود بيتولد تلقائيًا.</div>
@@ -198,9 +189,7 @@ export default function Home() {
             )}
             {can.reviewNotes(profile.role) && (
               <div className="row">
-                <div className="dot" aria-hidden="true">
-                  🔍
-                </div>
+                <div className="dot" aria-hidden="true"><Icon name="search" size={20} /></div>
                 <div>
                   <div className="t">مراجعة النوتة</div>
                   <div className="d">النوتة اللي الدارسين قدّموها، بالاعتماد أو الإرجاع.</div>
@@ -214,9 +203,7 @@ export default function Home() {
             )}
             {can.editSettings(profile.role) && (
               <div className="row">
-                <div className="dot" aria-hidden="true">
-                  🧱
-                </div>
+                <div className="dot" aria-hidden="true"><Icon name="layers" size={20} /></div>
                 <div>
                   <div className="t">تهيئة النظام</div>
                   <div className="d">الإعدادات والكتب والترمات والدفعة — كله في خطوة واحدة.</div>
@@ -230,9 +217,7 @@ export default function Home() {
             )}
             {can.editSettings(profile.role) && (
               <div className="row">
-                <div className="dot" aria-hidden="true">
-                  ⚙️
-                </div>
+                <div className="dot" aria-hidden="true"><Icon name="settings" size={20} /></div>
                 <div>
                   <div className="t">الإعدادات</div>
                   <div className="d">الأوزان والحدود وقواعد التأخير — كلها بتتعدل من الشاشة.</div>

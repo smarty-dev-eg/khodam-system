@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import Icon, { type IconName } from './Icon';
 
 /**
  * النافذة (modal) زي ورقة V4.0: طبقة كحلية شفافة، والكرت أبيض بحد ذهبي علوي.
@@ -15,7 +16,7 @@ export default function Modal({
 }: {
   open: boolean;
   title: string;
-  icon?: string;
+  icon?: IconName;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -44,7 +45,7 @@ export default function Modal({
         <h3>
           {icon && (
             <span aria-hidden="true" className="icon">
-              {icon}
+              <Icon name={icon} size={20} />
             </span>
           )}
           {title}

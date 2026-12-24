@@ -16,6 +16,7 @@ import { lectureAbsences, lecturePercent, minutesLate } from '../lib/attendance'
 import { arabicDate, nowTime, todayISO, weekdayIndex } from '../lib/dates';
 import { Link } from 'react-router-dom';
 import type { Batch, Session, Student } from '../lib/types';
+import Icon from '../components/Icon';
 
 interface Offering {
   id: string;
@@ -221,7 +222,7 @@ export default function Attendance() {
           </div>
         </div>
         <div className="empty-state-box">
-          <div className="state-box-icon">⚙️</div>
+          <div className="state-box-icon"><Icon name="settings" size={30} /></div>
           <h4>الإعدادات لسه مش متظبطة</h4>
           <p>شاشة الحضور بتحسب من إعدادات الترم، فمحتاجة تهيئة أولى الأول.</p>
           <Link className="btn btn-primary" to="/app/setup">
@@ -311,14 +312,14 @@ export default function Attendance() {
 
       {loading && (
         <div className="loading-state-box">
-          <div className="state-box-icon">⏳</div>
+          <div className="state-box-icon"><Icon name="clock" size={30} /></div>
           <p>جاري التحميل…</p>
         </div>
       )}
 
       {!loading && students.length === 0 && (
         <div className="empty-state-box">
-          <div className="state-box-icon">👥</div>
+          <div className="state-box-icon"><Icon name="users" size={30} /></div>
           <h4>مفيش دارسين في الدفعة دي</h4>
           <p>مفيش دارسين منتظمين في الدفعة دي، فمفيش حضور يتسجل.</p>
         </div>

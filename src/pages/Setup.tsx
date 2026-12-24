@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { useAuth, can } from '../lib/auth';
 import { BASE_BATCH, BASE_BOOKS, BASE_POLICY, BASE_SETTINGS, BASE_TERMS } from '../lib/setupData';
 import { useToast } from '../components/Toast';
+import Icon from '../components/Icon';
 
 interface PlanItem {
   path: string;
@@ -44,7 +45,7 @@ export default function Setup() {
   if (!profile || !can.editSettings(profile.role)) {
     return (
       <div className="empty-state-box">
-        <div className="state-box-icon">🔒</div>
+        <div className="state-box-icon"><Icon name="lock" size={30} /></div>
         <h4>تهيئة النظام</h4>
         <p>الشاشة دي للأب الكاهن أو المطور بس.</p>
       </div>
@@ -105,9 +106,7 @@ export default function Setup() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            🧱
-          </span>
+          <Icon name="layers" />
           هيتعمل إيه
         </div>
         <div className="gold-line" />
@@ -144,9 +143,7 @@ export default function Setup() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            🗂️
-          </span>
+          <Icon name="folder" />
           المستندات ({items.length})
         </div>
         <div className="gold-line" />

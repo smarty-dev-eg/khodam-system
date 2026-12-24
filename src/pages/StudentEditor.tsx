@@ -13,6 +13,7 @@ import { useSettings } from '../lib/settings';
 import { summarizeAttendance } from '../lib/attendance';
 import { useToast } from '../components/Toast';
 import type { AttendanceRecord, Batch, Student } from '../lib/types';
+import Icon from '../components/Icon';
 
 export default function StudentEditor() {
   const { id } = useParams();
@@ -170,16 +171,14 @@ export default function StudentEditor() {
 
       <form className="card" onSubmit={submit}>
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            🧾
-          </span>
+          <Icon name="clipboard" />
           بيانات الدارس
         </div>
         <div className="gold-line" />
 
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true">👤</span> البيانات الأساسية
+            <span aria-hidden="true"><Icon name="user" size={16} /></span> البيانات الأساسية
           </div>
           <div className="form-grid">
             <div className="form-group">
@@ -228,7 +227,7 @@ export default function StudentEditor() {
 
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true">🏷️</span> البيانات الإدارية
+            <span aria-hidden="true"><Icon name="tag" size={16} /></span> البيانات الإدارية
           </div>
           <div className="form-grid">
             <div className="form-group">
@@ -283,7 +282,7 @@ export default function StudentEditor() {
 
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true">🤝</span> الخدام المسؤولين عن الدارس
+            <span aria-hidden="true"><Icon name="users" size={16} /></span> الخدام المسؤولين عن الدارس
           </div>
           {servants.length === 0 ? (
             <div className="footnote">

@@ -6,6 +6,7 @@ import { getNote, listNotesForStudent, saveNote } from '../lib/data';
 import { arabicDate, isoDaysAgo, todayISO } from '../lib/dates';
 import { useToast } from '../components/Toast';
 import type { SpiritualNote } from '../lib/types';
+import Icon from '../components/Icon';
 
 const STATUS_LABEL: Record<SpiritualNote['status'], string> = {
   draft: 'مسودة',
@@ -53,7 +54,7 @@ export default function NoteEntry() {
   if (!settings) {
     return (
       <div className="loading-state-box">
-        <div className="state-box-icon">⏳</div>
+        <div className="state-box-icon"><Icon name="clock" size={30} /></div>
         <p>جاري تحميل الإعدادات…</p>
       </div>
     );
@@ -61,7 +62,7 @@ export default function NoteEntry() {
   if (!profile?.linkedId) {
     return (
       <div className="empty-state-box">
-        <div className="state-box-icon">⚠️</div>
+        <div className="state-box-icon"><Icon name="alert" size={30} /></div>
         <h4>حسابك مش مربوط بملف دارس</h4>
         <p>كلّم أمين الخدمة عشان يربط حسابك بملفك.</p>
       </div>
@@ -126,9 +127,7 @@ export default function NoteEntry() {
 
       <form className="card" onSubmit={submit}>
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            📖
-          </span>
+          <Icon name="book" />
           {arabicDate(date)}
         </div>
         <div className="gold-line" />
@@ -171,9 +170,7 @@ export default function NoteEntry() {
 
       <div className="card">
         <div className="card-title">
-          <span className="icon" aria-hidden="true">
-            🗂️
-          </span>
+          <Icon name="folder" />
           آخر النوتات
         </div>
         <div className="gold-line" />

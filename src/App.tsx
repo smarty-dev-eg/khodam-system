@@ -14,6 +14,7 @@ import NotesReview from './pages/NotesReview';
 import SettingsView from './pages/SettingsView';
 import Setup from './pages/Setup';
 import { configError } from './lib/firebase';
+import Icon from './components/Icon';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { firebaseUser, loading } = useAuth();
@@ -22,7 +23,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
     return (
       <div className="container">
         <div className="loading-state-box">
-          <div className="state-box-icon">⏳</div>
+          <div className="state-box-icon"><Icon name="clock" size={30} /></div>
           <p>جاري التحميل…</p>
         </div>
       </div>
@@ -36,7 +37,7 @@ export default function App() {
     return (
       <div className="container">
         <div className="empty-state-box">
-          <div className="state-box-icon">⚙️</div>
+          <div className="state-box-icon"><Icon name="settings" size={30} /></div>
           <h4>الإعدادات ناقصة</h4>
           <p>{configError}</p>
         </div>
