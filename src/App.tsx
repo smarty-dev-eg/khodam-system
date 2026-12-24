@@ -12,6 +12,7 @@ import Attendance from './pages/Attendance';
 import NoteEntry from './pages/NoteEntry';
 import NotesReview from './pages/NotesReview';
 import SettingsView from './pages/SettingsView';
+import Setup from './pages/Setup';
 import { configError } from './lib/firebase';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="note" element={<NoteEntry />} />
         <Route path="review" element={<NotesReview />} />
         <Route path="settings" element={<SettingsView />} />
+        <Route path="setup" element={<Setup />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

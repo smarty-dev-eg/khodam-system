@@ -14,6 +14,7 @@ import {
 } from '../lib/data';
 import { lectureAbsences, lecturePercent, minutesLate } from '../lib/attendance';
 import { arabicDate, nowTime, todayISO, weekdayIndex } from '../lib/dates';
+import { Link } from 'react-router-dom';
 import type { Batch, Session, Student } from '../lib/types';
 
 interface Offering {
@@ -210,7 +211,20 @@ export default function Attendance() {
     }
   };
 
-  if (!settings) return <p className="muted">{settingsError ?? 'جاري تحميل الإعدادات…'}</p>;
+  if (!settings) {
+    return (
+      <div className="card">
+        <h1>الإعدادات لسه مش متظبطة</h1>
+        <p className="muted">
+          شاشة الحضور بتحسب من إعدادات الترم، فمحتاجة تهيئة أولى الأول.
+        </p>
+        <Link className="btn btn-primary" to="/app/setup">
+          افتح تهيئة النظام
+        </Link>
+        {settingsError && <p className="muted" style={{ marginTop: 10, fontSize: '0.8rem' }}>{settingsError}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="stack">

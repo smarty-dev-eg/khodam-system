@@ -38,16 +38,17 @@ firebase login
 firebase deploy --only firestore:rules,firestore:indexes --project khodam-system-2027
 ```
 
-## ٦. زرع الإعدادات
-من Project settings → Service accounts → Generate new private key، بعدها:
+## ٦. تهيئة النظام
+ادخل بحساب المطور، وهتلاقي شاشة **«تهيئة النظام»**: بتعرض اللي هيتعمل وزرار تأكيد واحد —
+الإعدادات والكتب والترمات والدفعة. من غير أي سكربت ولا Service Account.
+
+لو حبيت تعملها من الطرفية بدل الشاشة (اختياري):
 
 ```bash
 npm install
 npm install --no-save firebase-admin
-node scripts/seed.mjs --key ./serviceAccount.json --admin you@example.com 'كلمة-سر-قوية' developer
+node scripts/seed.mjs --key ./serviceAccount.json
 ```
-
-الأمر الأخير بيعمل أول حساب دخول (دور `developer`) وبيزرع الإعدادات والكتب والترمات والدفعة.
 
 ## بعد كده
 - `.env.example` → `.env.local` واملأ القيم الستة من Project settings → Your apps.

@@ -3,6 +3,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../lib/auth';
 import { useSettings, type Settings } from '../lib/settings';
+import { Link } from 'react-router-dom';
 
 function Num({
   label,
@@ -44,7 +45,21 @@ export default function SettingsView() {
     if (settings) setDraft(structuredClone(settings));
   }, [settings]);
 
-  if (!draft) return <p className="muted">{error ?? 'جاري تحميل الإعدادات…'}</p>;
+  if (!draft) {
+    return (
+      <div className="card">
+        <h1>الإعدادات لسه مش متظبطة</h1>
+        <p className="muted">
+          النظام محتاج تهيئة أولى: الإعدادات والكتب والترمات والدفعة. ده بيحصل من شاشة واحدة،
+          من غير أي سكربت.
+        </p>
+        <Link className="btn btn-primary" to="/app/setup">
+          افتح تهيئة النظام
+        </Link>
+        {error && <p className="muted" style={{ marginTop: 10, fontSize: '0.8rem' }}>{error}</p>}
+      </div>
+    );
+  }
 
   const patch = (fn: (d: Settings) => void) => {
     const next = structuredClone(draft);

@@ -108,6 +108,15 @@ export default function Home() {
               </Link>
             </div>
           )}
+          {can.editSettings(profile.role) && !settings && (
+            <div className="card">
+              <h3>تهيئة النظام</h3>
+              <p className="muted">الإعدادات والكتب والترمات والدفعة — كله في خطوة واحدة.</p>
+              <Link className="btn btn-primary btn-sm" to="/app/setup">
+                افتح التهيئة
+              </Link>
+            </div>
+          )}
           {can.editSettings(profile.role) && (
             <div className="card">
               <h3>الإعدادات</h3>

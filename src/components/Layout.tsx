@@ -30,6 +30,7 @@ export default function Layout() {
     { to: '/app/attendance', label: 'حضور السبت', show: can.recordAttendance(profile.role) },
     { to: '/app/note', label: 'النوتة الروحية', show: profile.role === 'student' },
     { to: '/app/review', label: 'مراجعة النوتة', show: can.reviewNotes(profile.role) },
+    { to: '/app/setup', label: 'تهيئة', show: can.editSettings(profile.role) },
     { to: '/app/settings', label: 'الإعدادات', show: can.editSettings(profile.role) },
   ];
 

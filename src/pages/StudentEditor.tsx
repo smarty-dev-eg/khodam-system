@@ -171,7 +171,9 @@ export default function StudentEditor() {
             ))}
           </select>
           {batches.length === 0 && (
-            <div className="hint">مفيش دفعات. شغّل سكربت seed عشان ينزل الدفعات الافتراضية.</div>
+            <div className="hint">
+              مفيش دفعات لسه. افتح «تهيئة النظام» عشان تنزل الدفعة الأولى والترمات.
+            </div>
           )}
         </div>
 
