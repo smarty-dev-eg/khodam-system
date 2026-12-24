@@ -33,6 +33,14 @@ export interface AppUser {
 
 export type StudentStatus = 'active' | 'listener' | 'withdrawn' | 'graduated';
 
+export interface StudentDoc {
+  /** اسم الملف والمقاس والنوع — الملف نفسه مش بيتخزن في Firestore */
+  name: string;
+  type: string;
+  size: number;
+  uploadedAt?: string;
+}
+
 export interface Student {
   id: string;
   code: string;
@@ -48,10 +56,167 @@ export interface Student {
   joinedTermId?: string;
   /** الخدام المسؤولين عن الدارس ده (uid) — القواعد بتعتمد عليهم في القراءة */
   servantIds?: string[];
+  // ---------- استمارة الدارس ----------
+  gender?: 'male' | 'female';
+  birthDate?: string;
+  nationalId?: string;
+  schoolOrJob?: string;
+  schoolYear?: string;
+  enrollmentYear?: string;
+  khodamYear?: string;
+  khodamBook?: string;
+  deaconRank?: string;
+  /** حالة الدارس التفصيلية (القيمة اللي بتتحفظ من الاستمارة) */
+  studentState?: string;
+  registrationSystem?: string;
+  guardianPhone?: string;
+  extraPhone?: string;
+  address?: string;
+  fatherName?: string;
+  motherName?: string;
+  fatherPhone?: string;
+  motherPhone?: string;
+  sistersCount?: string;
+  studentOrder?: string;
+  church?: string;
+  priestName?: string;
+  churchArea?: string;
+  documents?: Record<string, StudentDoc>;
+  formReceived?: boolean;
+  feePaid?: boolean;
+  feeAmount?: string;
+  feeDate?: string;
+  notes?: string;
   createdAt?: unknown;
   createdBy?: string;
   updatedAt?: unknown;
   updatedBy?: string;
+}
+
+/** قيم «حالة الدارس» زي ما سامي عدّدها. */
+export const STUDENT_STATES = [
+  'متقدم',
+  'في انتظار المقابلة',
+  'مقبول',
+  'دارس حالي',
+  'مستمر',
+  'مؤجل',
+  'مستمع',
+  'منقطع',
+  'عائد للدراسة',
+  'معيد',
+  'راسب',
+  'مستكمل لمتطلبات البرنامج',
+  'متخرج',
+  'منسحب',
+  'غير نشط',
+  'نشط',
+  'ناجح',
+  'عائد',
+  'مستكمل',
+  'خريج',
+] as const;
+
+/** حالة الدارس التفصيلية -> الحالة المختصرة اللي الشاشات القديمة بتقراها. */
+export function statusFromState(state?: string): StudentStatus {
+  switch (state) {
+    case 'مستمع':
+      return 'listener';
+    case 'منسحب':
+    case 'غير نشط':
+      return 'withdrawn';
+    case 'خريج':
+    case 'متخرج':
+      return 'graduated';
+    default:
+      return 'active';
+  }
+}
+
+// ---------- الخادم واستمارته ----------
+export const SERVANT_SUBJECTS = [
+  'اللاهوت الطقسي',
+  'اللاهوت العقيدي',
+  'تاريخ الكنيسة',
+  'التنمية البشرية',
+  'علم النفس',
+  'الكتاب المقدس',
+  'اللاهوت الرعوي',
+  'اللاهوت المقارن',
+] as const;
+
+export const SERVANT_ROLES: { key: string; label: string; desc: string }[] = [
+  { key: 'priest', label: 'الأب الكاهن', desc: 'السلطة النهائية في القرارات الأكاديمية والإدارية والروحية' },
+  { key: 'amin', label: 'أمين خدمة إعداد الخدام', desc: 'إدارة الخدمة كاملة وفق التكليف المعتمد' },
+  { key: 'assistant', label: 'أمين مساعد إعداد الخدام', desc: 'تكليف مستقل بصلاحيات محددة عن أمين الخدمة' },
+  { key: 'service_lead', label: 'مسؤول خدمة', desc: 'مسؤول تشغيلي عن خدمة محددة وتوزيع مهامها' },
+  { key: 'class_lead', label: 'مسؤول أسرة/فصل', desc: 'يسجل غياب فصله + يرى الدرجات + يسجل النوتة الروحية' },
+  { key: 'attendance_lead', label: 'مسؤول الحضور والافتقاد', desc: 'متابعة الحضور والافتقاد' },
+  { key: 'notes_lead', label: 'مسؤول النوتة الروحية', desc: 'متابعة النوتة الروحية واعتمادها' },
+  { key: 'contests_lead', label: 'مسؤول المسابقات والمنهج', desc: 'المسابقات والمنهج الدراسي' },
+  { key: 'control_lead', label: 'مسؤول الكنترول والامتحانات', desc: 'الكنترول والامتحانات' },
+  { key: 'subject_lead', label: 'مسؤول مادة', desc: 'يرى ويعدل درجات مادته فقط' },
+  { key: 'admin_control', label: 'خادم إداري كنترولي', desc: 'يختار الفصول المسؤولة + يضيف دارسين' },
+  { key: 'observer', label: 'مراقب', desc: 'عرض فقط ضمن نطاق البيانات المحدد' },
+  { key: 'student', label: 'طالب', desc: 'ملفه وبياناته الأكاديمية فقط' },
+];
+
+export const PERMISSION_RESOURCES = [
+  'الطلاب والملفات الأكاديمية',
+  'الخدام والمسؤولون',
+  'الحضور والغياب',
+  'الدرجات والامتحانات',
+  'النوتة الروحية',
+  'الكتب والمناهج والدفعات',
+  'التقارير',
+  'إعدادات النظام',
+  'سجل التدقيق',
+] as const;
+
+export const PERMISSION_ACTIONS = [
+  'عرض',
+  'إنشاء',
+  'تعديل',
+  'أرشفة',
+  'اعتماد',
+  'تصدير',
+  'إدارة مستخدمين',
+  'إدارة إعدادات',
+  'إدارة صلاحيات',
+  'سجل التدقيق',
+] as const;
+
+export type PermissionMatrix = Record<string, Record<string, boolean>>;
+
+export interface Servant {
+  id: string;
+  code: string;
+  name: string;
+  phone: string;
+  email: string;
+  /** نوع الحساب زي ما الاستمارة بتسميه */
+  accountType: string;
+  accountStatus: 'active' | 'pending' | 'suspended';
+  mfa: boolean;
+  subjects: string[];
+  roles: string[];
+  scope: 'assigned' | 'classes' | 'all';
+  scopeTargets: string[];
+  permissions: PermissionMatrix;
+  createdAt?: unknown;
+  createdBy?: string;
+  updatedAt?: unknown;
+  updatedBy?: string;
+}
+
+/** مصفوفة فاضية (كل الصلاحيات مقفولة). */
+export function emptyMatrix(): PermissionMatrix {
+  const m: PermissionMatrix = {};
+  for (const r of PERMISSION_RESOURCES) {
+    m[r] = {};
+    for (const a of PERMISSION_ACTIONS) m[r][a] = false;
+  }
+  return m;
 }
 
 export interface Batch {

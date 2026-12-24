@@ -4,6 +4,22 @@
  * بيُستعمل عبر vite.screens.config.ts عن طريق alias، وعمره ما بيدخل بناء التطبيق.
  */
 import { BASE_SETTINGS } from '../lib/setupData';
+import { PERMISSION_ACTIONS, PERMISSION_RESOURCES, emptyMatrix } from '../lib/types';
+
+function matrix(rows: readonly string[], actions: readonly string[]) {
+  const m = emptyMatrix();
+  for (const r of rows) for (const a of actions) if (m[r]) m[r][a] = true;
+  return m;
+}
+const ALL = PERMISSION_RESOURCES;
+const ALL_A = PERMISSION_ACTIONS;
+const ROLES = [
+  { id: 'role-priest', name: 'الأب الكاهن', description: 'السلطة النهائية في القرارات الأكاديمية والإدارية والروحية', permissions: matrix(ALL, ALL_A), defaultDataScope: 'all', isSystem: true, active: true },
+  { id: 'role-amin', name: 'أمين خدمة إعداد الخدام', description: 'إدارة الخدمة كاملة وفق التكليف المعتمد', permissions: matrix(ALL, ALL_A.filter((a) => a !== 'إدارة صلاحيات')), defaultDataScope: 'all', isSystem: true, active: true },
+  { id: 'role-assistant', name: 'أمين مساعد إعداد الخدام', description: 'تكليف مستقل بصلاحيات محددة عن أمين الخدمة', permissions: matrix(ALL, ['عرض', 'إنشاء', 'تعديل', 'اعتماد', 'تصدير']), defaultDataScope: 'all', isSystem: true, active: true },
+  { id: 'role-class', name: 'مسؤول أسرة/فصل', description: 'يسجل غياب فصله + يرى الدرجات + يسجل النوتة الروحية', permissions: matrix(['الطلاب والملفات الأكاديمية', 'الحضور والغياب', 'النوتة الروحية'], ['عرض', 'إنشاء', 'تعديل']), defaultDataScope: 'classes', isSystem: true, active: true },
+  { id: 'role-observer', name: 'مراقب', description: 'عرض فقط ضمن نطاق البيانات المحدد', permissions: matrix(ALL, ['عرض']), defaultDataScope: 'classes', isSystem: true, active: false },
+];
 
 const params = new URLSearchParams(window.location.search);
 const ROLE = params.get('role') ?? 'developer';
@@ -72,6 +88,10 @@ const ACCOUNTS = [
 
 const COLLECTIONS: Record<string, any[]> = {
   users: ACCOUNTS,
+  roles: ROLES,
+  servants: [
+    { id: 'sv1', code: 'SV-26-1042-KM7P', name: 'بيشوي سمير', phone: '01112223333', email: 'beshoy@example.com', accountType: 'أمين مساعد إعداد خدام', accountStatus: 'active', mfa: false, subjects: ['اللاهوت الطقسي', 'الكتاب المقدس'], roles: ['role-assistant'], scope: 'all', scopeTargets: ['الكل'], permissions: matrix(ALL, ['عرض', 'إنشاء', 'تعديل', 'اعتماد', 'تصدير']) },
+  ],
   students: STUDENTS,
   batches: BATCHES,
   attendance: ATTENDANCE,

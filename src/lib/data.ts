@@ -16,8 +16,8 @@ import {
 import { createUserWithEmailAndPassword, getAuth, signOut } from 'firebase/auth';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { db, firebaseConfig } from './firebase';
-import type { Batch, Role, Session, SpiritualNote, Student, Term } from './types';
-import { generateStudentCode } from './codes';
+import type { Batch, Role, Servant, Session, SpiritualNote, Student, Term } from './types';
+import { reserveStudentCode } from './codes';
 import type { Settings } from './settings';
 
 /** إنشاء حساب دخول من غير ما نخرج من حساب الأدمن (تطبيق Firebase تاني مؤقت). */
@@ -78,8 +78,12 @@ export interface NewStudentInput {
   serialNumber?: string;
   deaconry?: string;
   batchId: string;
-  password: string; // كلمة سر مبدئية لحساب الدخول
+  password: string; // كلمة سر مبدئية لحساب الدخول — هي نفسها كود الدارس
   servantIds?: string[];
+  /** الكود المعروض في الاستمارة؛ لو اتحجز قبله بيتولّد كود تاني */
+  code?: string;
+  /** باقي حقول الاستمارة */
+  extra?: Partial<Student>;
 }
 
 /** إضافة دارس: كود فريد + مستند دارس + حساب دخول + مستند users بدوره. */
@@ -88,10 +92,11 @@ export async function createStudent(
   settings: Settings,
   actor: { uid: string; name: string },
 ): Promise<Student> {
-  const code = await generateStudentCode(settings);
+  const code = await reserveStudentCode(settings, input.code);
   const uid = await createLoginAccount(input.email, input.password);
   const studentRef = doc(collection(db, 'students'));
   const student: Omit<Student, 'id'> = {
+    ...(input.extra ?? {}),
     code,
     name: input.name.trim(),
     email: input.email.trim(),
@@ -120,9 +125,7 @@ export async function createStudent(
 
 export async function updateStudent(
   id: string,
-  patch: Partial<
-    Pick<Student, 'name' | 'email' | 'phone' | 'batchId' | 'status' | 'servantIds' | 'serialNumber' | 'deaconry'>
-  >,
+  patch: Partial<Omit<Student, 'id' | 'code' | 'createdAt' | 'createdBy'>>,
   actorUid: string,
 ): Promise<void> {
   await updateDoc(doc(db, 'students', id), {
@@ -251,4 +254,36 @@ export async function reviewNote(
 
 export async function deleteCodeReservation(code: string): Promise<void> {
   await deleteDoc(doc(db, 'codes', code)).catch(() => undefined);
+}
+
+
+// ---------------- سجلات الخدام (استمارة الخادم) ----------------
+/**
+ * سجل الخادم مستند مستقل في مجموعة servants: بيانات الاستمارة والأدوار
+ * ومصفوفة الصلاحيات. الحساب (users) بيفضل مستقل عشان الدخول.
+ */
+export async function listServantRecords(): Promise<Servant[]> {
+  const snap = await getDocs(collection(db, 'servants'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<Servant, 'id'>) }))
+    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'ar'));
+}
+
+export async function getServantRecord(id: string): Promise<Servant | null> {
+  const snap = await getDoc(doc(db, 'servants', id));
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as Omit<Servant, 'id'>) }) : null;
+}
+
+export async function saveServantRecord(
+  record: Omit<Servant, 'createdAt' | 'createdBy'> & { id?: string },
+  actorUid: string,
+): Promise<string> {
+  const ref = record.id ? doc(db, 'servants', record.id) : doc(collection(db, 'servants'));
+  const { id, ...data } = record;
+  await setDoc(
+    ref,
+    { ...data, updatedAt: serverTimestamp(), updatedBy: actorUid, ...(id ? {} : { createdAt: serverTimestamp(), createdBy: actorUid }) },
+    { merge: true },
+  );
+  return ref.id;
 }

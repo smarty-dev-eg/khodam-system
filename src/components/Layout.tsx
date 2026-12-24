@@ -75,6 +75,12 @@ export default function Layout() {
 
   const admin: NavItem[] = can.editSettings(profile.role)
     ? [
+        ...(can.editSettings(profile.role)
+          ? [{ to: '/app/servants', label: 'الخدام والمسؤولون', icon: 'users' as const }]
+          : []),
+        ...(profile.role === 'priest' || profile.role === 'developer'
+          ? [{ to: '/app/roles', label: 'الأدوار والصلاحيات', icon: 'lock' as const }]
+          : []),
         ...(can.manageAccounts(profile.role)
           ? [{ to: '/app/accounts', label: 'إدارة الحسابات', icon: 'user' as const }]
           : []),

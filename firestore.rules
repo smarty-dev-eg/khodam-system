@@ -102,6 +102,24 @@ service cloud.firestore {
       allow delete: if isRole('developer');
     }
 
+    // ---------------- جدول الأدوار ----------------
+    // الأدوار والصلاحيات بقت بيانات. القراءة للقيادة، والكتابة للأب الكاهن
+    // ومسؤول النظام. القواعد الحاكمة للوصول لسه نموذج الأدوار الستة.
+    match /roles/{roleId} {
+      allow read: if isLeadership();
+      allow create, update: if isRole('priest') || isRole('developer');
+      allow delete: if isRole('developer');
+    }
+
+    // ---------------- سجلات الخدام ----------------
+    // استمارة الخادم (الأدوار ومصفوفة الصلاحيات) — للقيادة فقط.
+    // دي مجموعة جديدة؛ نموذج الأدوار الستة نفسه ما اتغيرش.
+    match /servants/{servantId} {
+      allow read: if isLeadership();
+      allow create, update: if isLeadership();
+      allow delete: if isRole('developer') || isRole('priest');
+    }
+
     // ---------------- students ----------------
     match /students/{studentId} {
       allow read: if canReadStudent(studentId) ||

@@ -14,6 +14,9 @@ import NotesReview from './pages/NotesReview';
 import SettingsView from './pages/SettingsView';
 import Setup from './pages/Setup';
 import Accounts from './pages/Accounts';
+import Servants from './pages/Servants';
+import ServantEditor from './pages/ServantEditor';
+import Roles from './pages/Roles';
 import { configError } from './lib/firebase';
 import Icon from './components/Icon';
 
@@ -68,6 +71,10 @@ export default function App() {
         <Route path="settings" element={<SettingsView />} />
         <Route path="setup" element={<Setup />} />
         <Route path="accounts" element={<Accounts />} />
+        <Route path="servants" element={<Servants />} />
+        <Route path="servants/new" element={<ServantEditor />} />
+        <Route path="servants/:id" element={<ServantEditor />} />
+        <Route path="roles" element={<Roles />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import {
@@ -9,11 +9,53 @@ import {
   listServants,
   updateStudent,
 } from '../lib/data';
+import { previewStudentCode } from '../lib/codes';
 import { useSettings } from '../lib/settings';
 import { summarizeAttendance } from '../lib/attendance';
 import { useToast } from '../components/Toast';
-import type { AttendanceRecord, Batch, Student } from '../lib/types';
 import Icon from '../components/Icon';
+import {
+  STUDENT_STATES,
+  statusFromState,
+  type AttendanceRecord,
+  type Batch,
+  type Student,
+  type StudentDoc,
+} from '../lib/types';
+
+const GENDERS = [
+  { value: 'male', label: 'ذكر' },
+  { value: 'female', label: 'أنثى' },
+];
+
+const SCHOOL_YEARS = [
+  'الصف الأول الثانوي',
+  'الصف الثاني الثانوي',
+  'الصف الثالث الثانوي',
+  'شباب',
+  'خريجين',
+  'أولياء أمور',
+];
+
+const ENROLLMENT_YEARS = Array.from({ length: 11 }, (_, i) => String(2017 + i));
+
+const KHODAM_YEARS = ['السنة الأولى', 'السنة الثانية'];
+const KHODAM_BOOKS = ['الكتاب الأول', 'الكتاب الثالث'];
+const DEACON_RANKS = ['أبصالطس', 'أغنسطس', 'لم يتم الرسامة'];
+const REGISTRATION_SYSTEMS = ['نظام جديد', 'نظام قديم'];
+
+const DOCUMENTS: { key: string; label: string; pdf?: boolean }[] = [
+  { key: 'photo', label: 'الصورة الشخصية' },
+  { key: 'form', label: 'صورة الاستمارة' },
+  { key: 'birth', label: 'شهادة الميلاد', pdf: true },
+  { key: 'idFront', label: 'البطاقة (وجه)' },
+  { key: 'idBack', label: 'البطاقة (ظهر)' },
+];
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+type FormState = Record<string, string | boolean | undefined>;
 
 export default function StudentEditor() {
   const { id } = useParams();
@@ -24,24 +66,34 @@ export default function StudentEditor() {
   const toast = useToast();
 
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
-  const [deaconry, setDeaconry] = useState('');
-  const [batchId, setBatchId] = useState('');
-  const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<Student['status']>('active');
-  const [code, setCode] = useState('');
   const [servants, setServants] = useState<{ uid: string; name: string; email: string }[]>([]);
   const [servantIds, setServantIds] = useState<string[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [docs, setDocs] = useState<Record<string, StudentDoc>>({});
+  const [code, setCode] = useState('');
+  const [savedCode, setSavedCode] = useState('');
+  const [form, setForm] = useState<FormState>({ studentState: 'متقدم' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const set = (key: string, value: string | boolean) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+  const v = (key: string) => String(form[key] ?? '');
 
   useEffect(() => {
     listServants().then(setServants).catch(() => undefined);
+    listBatches().then(setBatches).catch(() => undefined);
     if (id) {
       listAllAttendance()
         .then((rows) => setAttendance(rows.filter((r) => r.studentId === id) as unknown as AttendanceRecord[]))
@@ -49,90 +101,270 @@ export default function StudentEditor() {
     }
   }, [id]);
 
+  // كود مقترح للاستمارة الجديدة
   useEffect(() => {
-    listBatches().then((b) => {
-      setBatches(b);
-      if (isNew && b.length > 0) setBatchId((prev) => prev || b[0].id);
-    }).catch(() => undefined);
-    if (!isNew && id) {
-      getStudent(id)
-        .then((s) => {
-          if (!s) return setError('الدارس مش موجود.');
-          setName(s.name);
-          setEmail(s.email);
-          setPhone(s.phone ?? '');
-          setSerialNumber(s.serialNumber ?? '');
-          setDeaconry(s.deaconry ?? '');
-          setBatchId(s.batchId);
-          setStatus(s.status);
-          setCode(s.code);
-          setServantIds(s.servantIds ?? []);
-        })
-        .catch((e: Error) => setError(e.message));
-    }
-  }, [id, isNew]);
+    if (isNew && settings && !code) setCode(previewStudentCode(settings));
+  }, [isNew, settings, code]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile) return;
-    setError(null);
-    setSaved(null);
-    setBusy(true);
-    try {
-      if (isNew) {
-        if (!settings) throw new Error(settingsError ?? 'الإعدادات لسه بتتحمل.');
-        if (password.length < 6) throw new Error('كلمة السر لازم ٦ حروف على الأقل.');
-        if (!batchId) throw new Error('اختار الدفعة.');
-        const created = await createStudent(
-          { name, email, phone, serialNumber, deaconry, batchId, password, servantIds },
-          settings,
-          { uid: profile.uid, name: profile.name },
-        );
-        setCode(created.code);
-        setSaved(`اتضاف ${created.name} بكود ${created.code}. اكتب الكود ده وسلّمه للدارس.`);
-        navigate(`/app/students/${created.id}`, { replace: true });
-      } else if (id) {
-        await updateStudent(
-          id,
-          {
-            name: name.trim(),
-            email: email.trim(),
-            phone: phone.trim(),
-            serialNumber: serialNumber.trim(),
-            deaconry: deaconry.trim(),
-            batchId,
-            status,
-            servantIds,
-          },
-          profile.uid,
-        );
-        toast.push('اتحفظت التعديلات.');
-      }
-    } catch (err) {
-      const msg = (err as Error).message;
-      if (msg.includes('email-already-in-use')) {
-        setError('البريد ده معمول بيه حساب قبل كده.');
-      } else {
-        setError(msg);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => {
+    if (isNew || !id) return;
+    getStudent(id)
+      .then((s) => {
+        if (!s) return setError('الدارس مش موجود.');
+        setCode(s.code);
+        setSavedCode(s.code);
+        setServantIds(s.servantIds ?? []);
+        setDocs(s.documents ?? {});
+        setForm({
+          name: s.name ?? '',
+          email: s.email ?? '',
+          phone: s.phone ?? '',
+          gender: s.gender ?? 'male',
+          birthDate: s.birthDate ?? '',
+          nationalId: s.nationalId ?? '',
+          schoolOrJob: s.schoolOrJob ?? '',
+          schoolYear: s.schoolYear ?? '',
+          enrollmentYear: s.enrollmentYear ?? '',
+          khodamYear: s.khodamYear ?? '',
+          khodamBook: s.khodamBook ?? '',
+          deaconRank: s.deaconRank ?? s.deaconry ?? '',
+          studentState: s.studentState ?? 'دارس حالي',
+          registrationSystem: s.registrationSystem ?? 'نظام جديد',
+          guardianPhone: s.guardianPhone ?? '',
+          extraPhone: s.extraPhone ?? '',
+          address: s.address ?? '',
+          fatherName: s.fatherName ?? '',
+          motherName: s.motherName ?? '',
+          fatherPhone: s.fatherPhone ?? '',
+          motherPhone: s.motherPhone ?? '',
+          sistersCount: s.sistersCount ?? '',
+          studentOrder: s.studentOrder ?? '',
+          church: s.church ?? '',
+          priestName: s.priestName ?? '',
+          churchArea: s.churchArea ?? '',
+          formReceived: Boolean(s.formReceived),
+          feePaid: Boolean(s.feePaid),
+          feeAmount: s.feeAmount ?? '',
+          feeDate: s.feeDate ?? '',
+          notes: s.notes ?? '',
+        });
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [id, isNew]);
 
   const summary =
     !isNew && settings && attendance.length > 0
       ? summarizeAttendance(attendance, settings, attendance.length)
       : null;
 
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setError('المتصفح منع النسخ — انسخ الكود بإيدك.');
+    }
+  };
+
+  const regenerate = () => {
+    if (!settings) return;
+    if (!isNew) {
+      setError('الكود ثابت بعد إنشاء الملف — مش بيتغير.');
+      return;
+    }
+    setCode(previewStudentCode(settings));
+    setCopied(false);
+  };
+
+  const pickFile = (key: string, file: File | null, pdf?: boolean) => {
+    // رفع المستندات معطّل دلوقتي — الدالة سايبة للتطوير بعدين
+    if (true) return;
+    if (!file) return;
+    const allowed = pdf ? [...OK_TYPES, 'application/pdf'] : OK_TYPES;
+    if (!allowed.includes(file.type)) {
+      setErrors((prev) => ({ ...prev, [key]: 'النوع المسموح: JPG أو PNG أو WEBP' + (pdf ? ' أو PDF' : '') }));
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setErrors((prev) => ({ ...prev, [key]: 'أقصى حجم ٥ ميجا' }));
+      return;
+    }
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setDocs((prev) => ({
+      ...prev,
+      [key]: { name: file.name, type: file.type, size: file.size, uploadedAt: new Date().toISOString() },
+    }));
+  };
+
+  const validate = () => {
+    const e: Record<string, string> = {};
+    if (!v('name').trim()) e.name = 'الاسم مطلوب';
+    if (!v('email').trim()) e.email = 'البريد الإلكتروني مطلوب';
+    else if (!/^\S+@\S+\.\S+$/.test(v('email'))) e.email = 'البريد مش مكتوب صح';
+    if (!v('phone').trim()) e.phone = 'هاتف الدارس مطلوب';
+    if (!v('gender')) e.gender = 'اختار النوع';
+    if (!v('schoolYear')) e.schoolYear = 'السنة الدراسية مطلوبة';
+    if (!v('enrollmentYear')) e.enrollmentYear = 'دفعة التسجيل مطلوبة';
+    if (!v('khodamYear')) e.khodamYear = 'السنة الدراسية في إعداد الخدام مطلوبة';
+    if (!v('khodamBook')) e.khodamBook = 'الكتاب الدراسي مطلوب';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!profile) return;
+    setError(null);
+    setSaved(null);
+    if (!validate()) {
+      setError('في حقول مطلوبة ناقصة — شوف العلامات الحمرا تحت الحقول.');
+      return;
+    }
+    if (isNew && !settings) {
+      setError(settingsError ?? 'الإعدادات لسه بتتحمل.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const extra: Partial<Student> = {
+        gender: v('gender') === 'female' ? 'female' : 'male',
+        birthDate: v('birthDate'),
+        nationalId: v('nationalId'),
+        schoolOrJob: v('schoolOrJob'),
+        schoolYear: v('schoolYear'),
+        enrollmentYear: v('enrollmentYear'),
+        khodamYear: v('khodamYear'),
+        khodamBook: v('khodamBook'),
+        deaconRank: v('deaconRank'),
+        deaconry: v('deaconRank'),
+        studentState: v('studentState'),
+        registrationSystem: v('registrationSystem'),
+        guardianPhone: v('guardianPhone'),
+        extraPhone: v('extraPhone'),
+        address: v('address'),
+        fatherName: v('fatherName'),
+        motherName: v('motherName'),
+        fatherPhone: v('fatherPhone'),
+        motherPhone: v('motherPhone'),
+        sistersCount: v('sistersCount'),
+        studentOrder: v('studentOrder'),
+        church: v('church'),
+        priestName: v('priestName'),
+        churchArea: v('churchArea'),
+        documents: docs,
+        formReceived: Boolean(form.formReceived),
+        feePaid: Boolean(form.feePaid),
+        feeAmount: v('feeAmount'),
+        feeDate: v('feeDate'),
+        notes: v('notes'),
+        status: statusFromState(v('studentState')),
+      };
+
+      if (isNew) {
+        if (!settings) throw new Error('الإعدادات لسه بتتحمل.');
+        const created = await createStudent(
+          {
+            name: v('name'),
+            email: v('email'),
+            phone: v('phone'),
+            batchId: batches[0]?.id ?? '',
+            password: code,
+            code,
+            servantIds,
+            extra,
+          },
+          settings,
+          { uid: profile.uid, name: profile.name },
+        );
+        setSavedCode(created.code);
+        setSaved(
+          `اتضاف ${created.name} بكود ${created.code} — والكود ده هو كلمة السر الأولية للدارس. سلّمهوله.`,
+        );
+        toast.push('اتحفظ ملف الدارس.');
+        navigate(`/app/students/${created.id}`, { replace: true });
+      } else if (id) {
+        await updateStudent(id, { ...extra, name: v('name').trim(), email: v('email').trim(), phone: v('phone').trim(), servantIds }, profile.uid);
+        toast.push('اتحفظت التعديلات.');
+      }
+    } catch (err) {
+      const msg = (err as Error).message;
+      setError(msg.includes('email-already-in-use') ? 'البريد ده معمول بيه حساب قبل كده.' : msg);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const Field = ({
+    k,
+    label,
+    required,
+    type = 'text',
+    options,
+    hint,
+    dir,
+    full,
+  }: {
+    k: string;
+    label: string;
+    required?: boolean;
+    type?: string;
+    options?: readonly string[] | { value: string; label: string }[];
+    hint?: string;
+    dir?: 'ltr' | 'rtl';
+    full?: boolean;
+  }) => (
+    <div className="form-group" style={full ? { gridColumn: '1 / -1' } : undefined}>
+      <label htmlFor={k}>
+        {label} {required && <span style={{ color: 'var(--bad)' }}>*</span>}
+      </label>
+      {options ? (
+        <select
+          id={k}
+          value={v(k)}
+          onChange={(e) => set(k, e.target.value)}
+          className={errors[k] ? 'is-invalid' : undefined}
+        >
+          <option value="">اختار</option>
+          {options.map((o) =>
+            typeof o === 'string' ? (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ) : (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ),
+          )}
+        </select>
+      ) : (
+        <input
+          id={k}
+          type={type}
+          dir={dir}
+          value={v(k)}
+          onChange={(e) => set(k, e.target.value)}
+          className={errors[k] ? 'is-invalid' : undefined}
+        />
+      )}
+      {hint && <div className="footnote">{hint}</div>}
+      {errors[k] && <span className="field-error-msg">{errors[k]}</span>}
+    </div>
+  );
+
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>{isNew ? 'دارس جديد' : 'تعديل بيانات دارس'}</h1>
+          <h1>{isNew ? 'إضافة دارس جديد' : 'ملف الدارس'}</h1>
           <p className="sub">
             <Link to="/app/students">← الدارسين</Link>
-            {!isNew && code ? ' · الكود ثابت ومش بيتغير بعد الإنشاء' : ''}
+            {profile ? ' · بيتسجل بواسطة المسؤول اللي داخل دلوقتي' : ''}
           </p>
         </div>
         <div className="acts">
@@ -142,11 +374,24 @@ export default function StudentEditor() {
         </div>
       </div>
 
-      {!isNew && code && (
-        <div className="info-msg">
-          الكود الشخصي: <b className="code-badge">{code}</b> — ثابت ومش بيتغير بعد الإنشاء.
+      <div className="code-display">
+        <div className="code-label">كود الدارس (تلقائي)</div>
+        <div className="code-value" dir="ltr">
+          {code || '—'}
         </div>
-      )}
+        <div className="code-actions">
+          <button type="button" className="btn btn-gold btn-sm" onClick={copyCode}>
+            <Icon name="clipboard" size={16} /> {copied ? 'اتنسخ' : 'نسخ'}
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={regenerate}>
+            <Icon name="refresh" size={16} /> تغيير
+          </button>
+        </div>
+        <p className="footnote" style={{ color: 'var(--on-navy-muted)', marginTop: 10 }}>
+          الكود ده هو كلمة السر الأولية للدارس — يتسلّم له مع أول دخول.
+          {!isNew && savedCode ? ' الكود ثابت ومش بيتغير بعد إنشاء الملف.' : ''}
+        </p>
+      </div>
 
       {summary && (
         <div className="stats">
@@ -170,125 +415,152 @@ export default function StudentEditor() {
       )}
 
       <form className="card" onSubmit={submit}>
-        <div className="card-title">
-          <Icon name="clipboard" />
-          بيانات الدارس
-        </div>
-        <div className="gold-line" />
-
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true"><Icon name="user" size={16} /></span> البيانات الأساسية
+            <Icon name="user" size={16} /> البيانات الشخصية
           </div>
           <div className="form-grid">
-            <div className="form-group">
-              <label htmlFor="name">الاسم</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="form-group">
-              <label htmlFor="email">البريد الإلكتروني</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="phone">التليفون</label>
-              <input
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="serial">الرقم التسلسلي (اختياري)</label>
-              <input
-                id="serial"
-                value={serialNumber}
-                onChange={(e) => setSerialNumber(e.target.value)}
-                placeholder="من سجلات الخدمة"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="deaconry">الدياكونية (اختياري)</label>
-              <input
-                id="deaconry"
-                value={deaconry}
-                onChange={(e) => setDeaconry(e.target.value)}
-              />
-            </div>
+            <Field k="name" label="الاسم الكامل" required />
+            <Field k="email" label="البريد الإلكتروني" required type="email" dir="ltr" />
+            <Field k="phone" label="هاتف الدارس" required type="tel" dir="ltr" />
+            <Field k="gender" label="النوع" required options={GENDERS} />
+            <Field k="birthDate" label="تاريخ الميلاد" type="date" />
+            <Field k="nationalId" label="الرقم القومي" dir="ltr" />
+            <Field k="schoolOrJob" label="المدرسة / الوظيفة" />
           </div>
         </div>
 
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true"><Icon name="tag" size={16} /></span> البيانات الإدارية
+            <Icon name="book" size={16} /> البيانات الدراسية
           </div>
           <div className="form-grid">
-            <div className="form-group">
-              <label htmlFor="batch">الدفعة</label>
-              <select id="batch" value={batchId} onChange={(e) => setBatchId(e.target.value)} required>
-                <option value="">اختار الدفعة</option>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              {batches.length === 0 && (
-                <div className="footnote">
-                  مفيش دفعات لسه. افتح «تهيئة النظام» عشان تنزل الدفعة الأولى والترمات.
-                </div>
-              )}
-            </div>
+            <Field k="schoolYear" label="السنة الدراسية" required options={SCHOOL_YEARS} />
+            <Field k="enrollmentYear" label="دفعة التسجيل" required options={ENROLLMENT_YEARS} />
+            <Field k="khodamYear" label="السنة الدراسية في إعداد الخدام" required options={KHODAM_YEARS} />
+            <Field k="khodamBook" label="الكتاب الدراسي في إعداد الخدام" required options={KHODAM_BOOKS} />
+            <Field k="deaconRank" label="رتبة الشماسية" options={DEACON_RANKS} />
+            <Field k="studentState" label="حالة الدارس" options={STUDENT_STATES} />
+            <Field k="registrationSystem" label="نظام التسجيل" options={REGISTRATION_SYSTEMS} />
+          </div>
+        </div>
 
-            {!isNew && (
-              <div className="form-group">
-                <label htmlFor="status">الحالة</label>
-                <select
-                  id="status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as Student['status'])}
-                >
-                  <option value="active">منتظم</option>
-                  <option value="listener">مستمع</option>
-                  <option value="withdrawn">منسحب</option>
-                  <option value="graduated">خريج</option>
-                </select>
-              </div>
-            )}
+        <div className="form-section">
+          <div className="section-header">
+            <Icon name="tag" size={16} /> بيانات الاتصال
+          </div>
+          <div className="form-grid">
+            <Field k="guardianPhone" label="هاتف ولي الأمر" type="tel" dir="ltr" />
+            <Field k="extraPhone" label="هاتف إضافي" type="tel" dir="ltr" />
+            <Field k="address" label="العنوان بالتفصيل" full />
+          </div>
+        </div>
 
-            {isNew && (
-              <div className="form-group">
-                <label htmlFor="password">كلمة سر مبدئية للدارس</label>
+        <div className="form-section">
+          <div className="section-header">
+            <Icon name="users" size={16} /> بيانات الأسرة
+          </div>
+          <div className="form-grid">
+            <Field k="fatherName" label="اسم الأب" />
+            <Field k="motherName" label="اسم الأم" />
+            <Field k="fatherPhone" label="هاتف الأب" type="tel" dir="ltr" />
+            <Field k="motherPhone" label="هاتف الأم" type="tel" dir="ltr" />
+            <Field k="sistersCount" label="عدد الأخوات" type="number" />
+            <Field k="studentOrder" label="ترتيب الدارس" type="number" />
+          </div>
+        </div>
+
+        <div className="form-section">
+          <div className="section-header">
+            <Icon name="cross" size={16} /> البيانات الكنسية
+          </div>
+          <div className="form-grid">
+            <Field k="church" label="الكنيسة التابع لها" />
+            <Field k="priestName" label="الأب الكاهن المسؤول" />
+            <Field k="churchArea" label="المنطقة الكنسية" />
+          </div>
+        </div>
+
+        <div className="form-section">
+          <div className="section-header">
+            <Icon name="folder" size={16} /> المستندات
+          </div>
+          <p className="footnote" style={{ marginBottom: 12 }}>
+            رفع المستندات لسه مش مفعّل — الحقول محفوظة للتطوير بعدين، ومفيش ملفات بتتخزن دلوقتي.
+          </p>
+          <div className="form-grid">
+            {DOCUMENTS.map((d) => (
+              <div className="form-group" key={d.key}>
+                <label htmlFor={`doc-${d.key}`}>{d.label}</label>
                 <input
-                  id="password"
-                  type="text"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={6}
-                  required
+                  id={`doc-${d.key}`}
+                  ref={(el) => {
+                    fileRefs.current[d.key] = el;
+                  }}
+                  type="file"
+                  accept={d.pdf ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'}
+                  disabled
+                  className={errors[d.key] ? 'is-invalid' : undefined}
+                  onChange={() => undefined}
                 />
-                <div className="footnote">سلّمها للدارس مع الكود، ويقدر يغيّرها بعدين.</div>
+                {docs[d.key] && (
+                  <div className="footnote" style={{ color: 'var(--ok)' }}>
+                    <Icon name="check" size={14} /> {docs[d.key].name} —{' '}
+                    {Math.round(docs[d.key].size / 1024)} ك.ب
+                  </div>
+                )}
+                {errors[d.key] && <span className="field-error-msg">{errors[d.key]}</span>}
               </div>
-            )}
+            ))}
           </div>
         </div>
 
         <div className="form-section">
           <div className="section-header">
-            <span aria-hidden="true"><Icon name="users" size={16} /></span> الخدام المسؤولين عن الدارس
+            <Icon name="chart" size={16} /> حالة الاستمارة والدفع
           </div>
-          {servants.length === 0 ? (
-            <div className="footnote">
-              مفيش حسابات خدام لسه. الخادم غير المسؤول هنا مش هيقدر يفتح حضور الدارس أو نوتته.
+          <label className="security-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(form.formReceived)}
+              onChange={(e) => set('formReceived', e.target.checked)}
+            />
+            تم استلام الاستمارة الورقية
+          </label>
+          <label className="security-toggle" style={{ marginInlineStart: 18 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(form.feePaid)}
+              onChange={(e) => set('feePaid', e.target.checked)}
+            />
+            تم دفع رسوم الاشتراك
+          </label>
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <Field k="feeAmount" label="المبلغ المدفوع" type="number" />
+            <Field k="feeDate" label="تاريخ الدفع" type="date" />
+          </div>
+        </div>
+
+        <div className="form-section">
+          <div className="section-header">
+            <Icon name="clipboard" size={16} /> ملاحظات إضافية
+          </div>
+          <div className="form-group">
+            <textarea
+              id="notes"
+              rows={3}
+              value={v('notes')}
+              onChange={(e) => set('notes', e.target.value)}
+              placeholder="أي ملاحظة على الملف"
+            />
+          </div>
+        </div>
+
+        {servants.length > 0 && (
+          <div className="form-section">
+            <div className="section-header">
+              <Icon name="users" size={16} /> الخدام المسؤولين عن الدارس
             </div>
-          ) : (
             <div className="roles-grid">
               {servants.map((sv) => (
                 <label key={sv.uid} className="role-option">
@@ -308,21 +580,19 @@ export default function StudentEditor() {
                 </label>
               ))}
             </div>
-          )}
-          <div className="footnote">
-            القواعد بتسمح للخادم يقرا حضور ونوتة الدارسين المسندين له بس.
+            <div className="footnote">القواعد بتسمح للخادم يقرا حضور ونوتة الدارسين المسندين له بس.</div>
           </div>
-        </div>
+        )}
 
         {error && <div className="danger-msg">{error}</div>}
         {saved && <div className="success-msg">{saved}</div>}
 
         <div className="btn-row" style={{ marginTop: 8 }}>
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? 'جاري الحفظ…' : isNew ? 'إضافة الدارس' : 'حفظ التعديلات'}
+            {busy ? 'جاري الحفظ…' : isNew ? 'حفظ الدارس' : 'حفظ التعديلات'}
           </button>
           <Link className="btn btn-outline" to="/app/students">
-            رجوع للقائمة
+            إلغاء
           </Link>
         </div>
       </form>
