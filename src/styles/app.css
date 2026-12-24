@@ -41,3 +41,8 @@ input[type='date'] { min-height: 44px; }
 .header-logout-btn span[aria-hidden] {
   font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI', Tahoma, sans-serif;
 }
+
+/* تبويبات الدخول: خمس تبويبات في سطر واحد على الهاتف، فبتصغر بدل ما الكلمة تتكسر */
+@media (max-width: 480px) {
+  .login-tabs button { font-size: 0.74rem; padding: 8px 4px; }
+}

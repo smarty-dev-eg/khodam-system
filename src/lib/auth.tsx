@@ -112,7 +112,7 @@ export function useAuth(): AuthState {
 /** صلاحيات مبسطة على مستوى الواجهة — الحماية الحقيقية في firestore.rules. */
 export const can = {
   manageStudents: (r?: Role) => r === 'amin' || r === 'assistant' || r === 'priest' || r === 'developer',
-  manageAccounts: (r?: Role) => r === 'priest' || r === 'developer',
+  manageAccounts: (r?: Role) => r === 'amin' || r === 'priest' || r === 'developer',
   recordAttendance: (r?: Role) => r === 'servant' || r === 'amin' || r === 'assistant' || r === 'developer',
   reviewNotes: (r?: Role) => r === 'servant' || r === 'amin' || r === 'assistant' || r === 'developer',
   writeNote: (r?: Role) => r === 'student',

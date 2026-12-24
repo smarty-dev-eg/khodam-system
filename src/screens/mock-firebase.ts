@@ -61,7 +61,17 @@ const NOTES = [
 
 const OFFERINGS = [{ id: 'batch-current', batchId: 'batch-current', termId: '2026-T1', bookId: 'book-1' }];
 
+const ACCOUNTS = [
+  { id: 'u-developer', name: 'سامي', email: 'smartydev.eg@gmail.com', role: 'developer', status: 'active' },
+  { id: 'u-priest', name: 'القمص يوحنا', email: 'abona@khodam.local', role: 'priest', status: 'active' },
+  { id: 'u-amin', name: 'مينا فايز', email: 'amin@khodam.local', role: 'amin', status: 'active' },
+  { id: 'u-servant', name: 'بيشوي سمير', email: 'servant@khodam.local', role: 'servant', status: 'active' },
+  { id: 'u-student', name: 'مارك رامي', email: 'student@khodam.local', role: 'student', status: 'active', linkedId: 's1' },
+  { id: 'u-old', name: 'كيرلس عماد', email: 'kirollos@example.com', role: 'student', status: 'suspended', linkedId: 's3' },
+];
+
 const COLLECTIONS: Record<string, any[]> = {
+  users: ACCOUNTS,
   students: STUDENTS,
   batches: BATCHES,
   attendance: ATTENDANCE,
@@ -118,6 +128,9 @@ export function createUserWithEmailAndPassword() {
   return Promise.resolve({ user: USERS[ROLE] });
 }
 export function signOut() {
+  return Promise.resolve();
+}
+export function sendPasswordResetEmail() {
   return Promise.resolve();
 }
 

@@ -79,14 +79,26 @@ service cloud.firestore {
     // ---------------- users ----------------
     match /users/{uid} {
       allow read: if isOwner(uid) || isRole('priest') || isRole('developer') || isRole('amin');
-      // الأدوار ممنوعة على صاحب الحساب، والإنشاء للأدوار المسموحة بس
-      allow create: if (isStaff() && request.resource.data.role in ['student', 'servant']) ||
-        isRole('priest') || isRole('developer') ||
+      // الإنشاء: القيادة تنشئ أي دور غير developer، وأمين الخدمة والموظفون
+      // ينشئون دارس/خادم بس، وأول حساب مطور له بابه الخاص.
+      allow create: if
+        ((isRole('priest') || isRole('developer')) &&
+          request.resource.data.role in ['student', 'servant', 'amin', 'assistant', 'priest']) ||
+        (isRole('amin') && request.resource.data.role in ['student', 'servant']) ||
+        (isStaff() && request.resource.data.role in ['student', 'servant']) ||
         // أول حساب مطور بس، وطول ما مستند meta/bootstrap مش موجود
         (request.auth.uid == uid &&
          request.resource.data.role == 'developer' &&
          !exists(/databases/$(database)/documents/meta/bootstrap));
-      allow update: if isRole('priest') || isRole('developer');
+      // التحديث: القيادة تعدّل أي حساب. أمين الخدمة يعدّل غيره بشرط
+      // ما يغيّرش الدور (مفيش تصعيد صلاحيات من نفسه ولا لغيره)،
+      // وصاحب الحساب نفسه مالوش أي مسار تحديث — فمستحيل يرفع دوره.
+      allow update: if
+        isRole('priest') ||
+        isRole('developer') ||
+        (isRole('amin') &&
+          request.auth.uid != uid &&
+          request.resource.data.role == resource.data.role);
       allow delete: if isRole('developer');
     }
 

@@ -75,6 +75,9 @@ export default function Layout() {
 
   const admin: NavItem[] = can.editSettings(profile.role)
     ? [
+        ...(can.manageAccounts(profile.role)
+          ? [{ to: '/app/accounts', label: 'إدارة الحسابات', icon: 'user' as const }]
+          : []),
         { to: '/app/setup', label: 'تهيئة النظام', icon: 'layers' },
         { to: '/app/settings', label: 'الإعدادات', icon: 'settings' },
       ]
@@ -233,7 +236,7 @@ export default function Layout() {
                     className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                   >
                     <span className="icon" aria-hidden="true">
-                      {item.icon}
+                      <Icon name={item.icon} size={17} />
                     </span>
                     {item.label}
                   </NavLink>

@@ -47,7 +47,7 @@ export default function Setup() {
       <div className="empty-state-box">
         <div className="state-box-icon"><Icon name="lock" size={30} /></div>
         <h4>تهيئة النظام</h4>
-        <p>الشاشة دي للأب الكاهن أو المطور بس.</p>
+        <p>الشاشة دي للأب الكاهن أو أمين الخدمة بس.</p>
       </div>
     );
   }

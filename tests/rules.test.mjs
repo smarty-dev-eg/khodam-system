@@ -60,6 +60,58 @@ await check('خادم أ يقدر يسجل حضور لدارسه', () => setDoc(
 await check('الدارس يقرا نوتته هو', () => getDoc(doc(STU, 'spiritualNotes', 'n1')), 'allow');
 await check('الدارس ممنوع من نوتة غيره', () => getDoc(doc(STU, 'spiritualNotes', 'n2')), 'deny');
 
+// ---------- إدارة الحسابات ----------
+await check(
+  'أمين الخدمة ينشئ حساب دارس',
+  () => setDoc(doc(AMIN, 'users', 'newStudent'), { name: 'دارس جديد', email: 'n@x.com', role: 'student', status: 'active' }),
+  'allow',
+);
+await check(
+  'أمين الخدمة ينشئ حساب خادم',
+  () => setDoc(doc(AMIN, 'users', 'newServant'), { name: 'خادم جديد', email: 's@x.com', role: 'servant', status: 'active' }),
+  'allow',
+);
+await check(
+  'أمين الخدمة ممنوع ينشئ حساب أمين خدمة تاني',
+  () => setDoc(doc(AMIN, 'users', 'newAmin'), { name: 'أمين جديد', email: 'a@x.com', role: 'amin', status: 'active' }),
+  'deny',
+);
+await check(
+  'أمين الخدمة يعدّل بيانات حساب من غير تغيير الدور',
+  () => setDoc(doc(AMIN, 'users', 'servantA'), { name: 'خادم أ', email: 'a@x.com', role: 'servant', status: 'suspended' }, { merge: true }),
+  'allow',
+);
+await check(
+  'أمين الخدمة ممنوع يغيّر دور حد',
+  () => setDoc(doc(AMIN, 'users', 'servantA'), { name: 'خادم أ', email: 'a@x.com', role: 'amin', status: 'active' }, { merge: true }),
+  'deny',
+);
+await check(
+  'أمين الخدمة ممنوع يعدّل مستنده هو',
+  () => setDoc(doc(AMIN, 'users', 'amin1'), { name: 'أمين', role: 'developer', status: 'active' }, { merge: true }),
+  'deny',
+);
+await check(
+  'خادم ممنوع ينشئ حساب',
+  () => setDoc(doc(A, 'users', 'byServant'), { name: 'x', email: 'x@x.com', role: 'student', status: 'active' }),
+  'deny',
+);
+await check(
+  'الدارس ممنوع ينشئ حساب',
+  () => setDoc(doc(STU, 'users', 'byStudent'), { name: 'x', email: 'x@x.com', role: 'student', status: 'active' }),
+  'deny',
+);
+await check(
+  'الدارس ممنوع يرفع دوره لنفسه',
+  () => setDoc(doc(STU, 'users', 'stu1'), { name: 'دارس', role: 'amin', status: 'active' }, { merge: true }),
+  'deny',
+);
+await check(
+  'الدارس ممنوع يعدّل مستنده حتى بدون تغيير الدور',
+  () => setDoc(doc(STU, 'users', 'stu1'), { name: 'دارس', role: 'student', status: 'active' }, { merge: true }),
+  'deny',
+);
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(`\n${results.length - failed}/${results.length} نجحت`);

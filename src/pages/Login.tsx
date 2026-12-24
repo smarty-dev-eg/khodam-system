@@ -5,10 +5,11 @@ import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { useAuth } from '../lib/auth';
 import { LOGIN_TABS, ROLE_LABELS, type LoginTab, type Role } from '../lib/types';
+import { sendPasswordReset } from '../lib/accounts';
 import CopticCross from '../components/CopticCross';
 import PublicShell from '../components/PublicShell';
 
-/** كل تبويب بيقبل أنهي أدوار. المطور بيدخل من تبويب الأب الكاهن زي الخطة. */
+/** كل تبويب بيقبل أنهي أدوار. أعلى صلاحية بتدخل من تبويب الأب الكاهن. */
 const TAB_ROLES: Record<LoginTab, Role[]> = {
   student: ['student'],
   servant: ['servant'],
@@ -69,12 +70,12 @@ function Bootstrap() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
         <CopticCross size={38} />
       </div>
-      <h2>إنشاء حساب المطور</h2>
+      <h2>إنشاء حساب المسؤول</h2>
       <p className="sub">أول تشغيل — مرة واحدة على النظام</p>
       <div className="gold-line" style={{ margin: '0 auto 18px' }} />
       <div className="info-msg">
         الحساب ده بيتعمل مرة واحدة على النظام، وبعد كده الشاشة دي بتقفل. من الحساب ده بتعمل حساب
-        الأب الكاهن، ومنه باقي الفئات.
+        الأب الكاهن، ومنه باقي الفئات — وكل الحسابات بتتدار من شاشة «إدارة الحسابات».
       </div>
       <form onSubmit={submit}>
         <div className="form-group">
@@ -135,6 +136,9 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [firstRun, setFirstRun] = useState<boolean | null>(null);
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [resetErr, setResetErr] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
 
   useEffect(() => {
     getDoc(doc(db, 'meta', 'bootstrap'))
@@ -143,6 +147,33 @@ export default function Login() {
   }, []);
 
   if (!loading && firebaseUser) return <Navigate to="/app" replace />;
+
+  /** رابط إعادة تعيين كلمة السر — على البريد المكتوب في الخانة. */
+  const requestReset = async () => {
+    setResetErr(null);
+    setResetMsg(null);
+    const target = email.trim();
+    if (!target) {
+      setResetErr('اكتب بريدك في الخانة الأول، وبعدها اطلب رابط إعادة التعيين.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await sendPasswordReset(target);
+      setResetMsg(`اتبعت رابط إعادة التعيين على ${target}. افتح بريدك، اضغط الرابط، وحدّد كلمة سر جديدة — وبعدها ادخل من هنا.`);
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === 'auth/user-not-found') {
+        setResetErr('مفيش حساب بالبريد ده. راجع البريد أو كلّم أمين الخدمة.');
+      } else if (code === 'auth/invalid-email') {
+        setResetErr('البريد مش مكتوب صح.');
+      } else {
+        setResetErr((e as Error).message);
+      }
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,11 +192,7 @@ export default function Login() {
       }
       if (!TAB_ROLES[tab].includes(role)) {
         await logout();
-        throw new Error(
-          `الحساب ده دوره «${ROLE_LABELS[role]}». اختار تبويب «${
-            role === 'developer' ? 'الأب الكاهن' : ROLE_LABELS[role]
-          }» من فوق.`,
-        );
+        throw new Error('الحساب ده دوره مختلف. اختار التبويب الصح من فوق.');
       }
       if (role === 'student') {
         const linkedId = data?.linkedId as string | undefined;
@@ -274,9 +301,23 @@ export default function Login() {
                 required
               />
               {isStudent && <div className="footnote">كلمة السر اللي اتسلمتلك مع الكود.</div>}
+              <div className="footnote" style={{ marginTop: 6 }}>
+                <button type="button" className="link-btn" onClick={requestReset} disabled={resetBusy}>
+                  {resetBusy ? 'جاري الإرسال…' : 'نسيت كلمة السر؟ ابعتلي رابط إعادة التعيين'}
+                </button>
+              </div>
             </div>
 
             {error && <div className="danger-msg">{error}</div>}
+
+            {error && (
+              <div className="warning-msg">
+                لو المشكلة في كلمة السر، استعمل رابط إعادة التعيين اللي فوق خانة كلمة السر، وحدّد
+                كلمة سر جديدة بنفسك.
+              </div>
+            )}
+            {resetMsg && <div className="success-msg">{resetMsg}</div>}
+            {resetErr && <div className="danger-msg">{resetErr}</div>}
 
             <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
               {busy ? 'جاري الدخول…' : 'دخول'}
@@ -284,7 +325,8 @@ export default function Login() {
           </form>
 
           <p className="footnote" style={{ textAlign: 'center', marginTop: 16 }}>
-            الحسابات بتتعمل من أمين الخدمة أو الأب الكاهن. لو نسيت كلمة السر، كلّمهم.
+            الحسابات بتتعمل من أمين الخدمة أو الأب الكاهن. لو نسيت كلمة السر، استعمل رابط إعادة
+            التعيين فوق — أو كلّم أمين الخدمة.
           </p>
         </div>
       )}

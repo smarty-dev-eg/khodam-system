@@ -13,6 +13,7 @@ import NoteEntry from './pages/NoteEntry';
 import NotesReview from './pages/NotesReview';
 import SettingsView from './pages/SettingsView';
 import Setup from './pages/Setup';
+import Accounts from './pages/Accounts';
 import { configError } from './lib/firebase';
 import Icon from './components/Icon';
 
@@ -66,6 +67,7 @@ export default function App() {
         <Route path="review" element={<NotesReview />} />
         <Route path="settings" element={<SettingsView />} />
         <Route path="setup" element={<Setup />} />
+        <Route path="accounts" element={<Accounts />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

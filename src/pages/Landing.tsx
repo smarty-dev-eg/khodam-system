@@ -13,7 +13,6 @@ const ROLE_HINTS: Record<string, string> = {
   amin: 'إدارة الدارسين والخدام والاعتماد المبدئي',
   assistant: 'متابعة الحضور والدرجات زي أمين الخدمة',
   priest: 'كل الصلاحيات والاعتماد النهائي والإعدادات',
-  developer: 'حساب الصيانة وإعدادات النظام',
 };
 
 const SATURDAY = [
@@ -281,7 +280,7 @@ export default function Landing() {
         <h2 className="section-title">مين بيدخل النظام</h2>
         <div className="gold-line" style={{ margin: '10px auto 22px' }} />
         <div className="grid-3">
-          {Object.entries(ROLE_LABELS).map(([role, label]) => (
+          {Object.entries(ROLE_LABELS).filter(([role]) => role !== 'developer').map(([role, label]) => (
             <div className="public-card" key={role}>
               <h2>{label}</h2>
               <p>{ROLE_HINTS[role]}</p>

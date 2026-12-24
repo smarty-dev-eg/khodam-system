@@ -7,10 +7,10 @@ export const ROLE_LABELS: Record<Role, string> = {
   amin: 'أمين خدمة',
   assistant: 'أمين مساعد',
   priest: 'أب كاهن',
-  developer: 'مطور',
+  developer: 'مسؤول النظام',
 };
 
-/** تبويبات صفحة الدخول: المطور داخل تبويب الأب الكاهن. */
+/** تبويبات صفحة الدخول: تبويب الأب الكاهن بيقبل أعلى صلاحية كمان. */
 export type LoginTab = 'student' | 'servant' | 'amin' | 'assistant' | 'priest';
 
 export const LOGIN_TABS: { id: LoginTab; label: string; hint: string }[] = [
@@ -18,7 +18,7 @@ export const LOGIN_TABS: { id: LoginTab; label: string; hint: string }[] = [
   { id: 'servant', label: 'الخادم', hint: 'بالبريد وكلمة السر' },
   { id: 'amin', label: 'أمين الخدمة', hint: 'بالبريد وكلمة السر' },
   { id: 'assistant', label: 'أمين مساعد', hint: 'بالبريد وكلمة السر' },
-  { id: 'priest', label: 'الأب الكاهن', hint: 'المطور بيدخل من التبويب ده كمان' },
+  { id: 'priest', label: 'الأب الكاهن', hint: 'كل الصلاحيات والاعتماد النهائي والإعدادات' },
 ];
 
 export interface AppUser {
