@@ -4,11 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "vite --open /app.html",
+    "build": "node scripts/build-pages.mjs",
     "preview": "vite preview",
     "seed": "node scripts/seed.mjs",
-    "emulators": "firebase emulators:start --only auth,firestore"
+    "emulators": "firebase emulators:start --only auth,firestore",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "firebase": "^11.1.0",

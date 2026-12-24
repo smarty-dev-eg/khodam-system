@@ -75,6 +75,10 @@ const COLLECTIONS: Record<string, any[]> = {
 const DOCS: Record<string, any> = {
   ['users/' + UID]: USERS[ROLE] ?? USERS.developer,
   'settings/system': BASE_SETTINGS,
+  'meta/bootstrap': { uid: 'u-developer' },
+  ...Object.fromEntries(STUDENTS.map((s) => [`students/${s.id}`, s])),
+  ...Object.fromEntries(BATCHES.map((b) => [`batches/${b.id}`, b])),
+  ...Object.fromEntries(SESSIONS.map((s) => [`sessions/${s.id}`, s])),
 };
 
 function docPath(segments: string[]) {
@@ -165,7 +169,7 @@ export async function getDocs(ref: any) {
 
 export async function getDoc(ref: any) {
   const path = ref?.__doc ?? '';
-  const found = DOCS[path] ?? (params.has('bootstrap') && path === 'meta/bootstrap' ? { uid: 'u-developer' } : undefined);
+  const found = params.has('bootstrap') && path === 'meta/bootstrap' ? undefined : DOCS[path];
   return {
     exists: () => Boolean(found),
     id: path.split('/').pop(),
