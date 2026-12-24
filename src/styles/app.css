@@ -46,3 +46,12 @@ input[type='date'] { min-height: 44px; }
 @media (max-width: 480px) {
   .login-tabs button { font-size: 0.74rem; padding: 8px 4px; }
 }
+
+/* خانة مستند غير مفعّلة: بديل حقول الملفات الأصلية (Choose File) اللي بتطلع
+   بإنجليزي وبمحاذاة شمال جوه استمارة عربية. بتُستعمل لحد ما الرفع يتفعّل. */
+.doc-slot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding: 10px 14px;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--paper-2); color: var(--muted); font-size: 0.92rem;
+}

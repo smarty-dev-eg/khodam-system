@@ -5,6 +5,7 @@
  */
 import { BASE_SETTINGS } from '../lib/setupData';
 import { PERMISSION_ACTIONS, PERMISSION_RESOURCES, emptyMatrix } from '../lib/types';
+import { DEFAULT_ROLES } from '../lib/defaultRoles';
 
 function matrix(rows: readonly string[], actions: readonly string[]) {
   const m = emptyMatrix();
@@ -13,13 +14,7 @@ function matrix(rows: readonly string[], actions: readonly string[]) {
 }
 const ALL = PERMISSION_RESOURCES;
 const ALL_A = PERMISSION_ACTIONS;
-const ROLES = [
-  { id: 'role-priest', name: 'الأب الكاهن', description: 'السلطة النهائية في القرارات الأكاديمية والإدارية والروحية', permissions: matrix(ALL, ALL_A), defaultDataScope: 'all', isSystem: true, active: true },
-  { id: 'role-amin', name: 'أمين خدمة إعداد الخدام', description: 'إدارة الخدمة كاملة وفق التكليف المعتمد', permissions: matrix(ALL, ALL_A.filter((a) => a !== 'إدارة صلاحيات')), defaultDataScope: 'all', isSystem: true, active: true },
-  { id: 'role-assistant', name: 'أمين مساعد إعداد الخدام', description: 'تكليف مستقل بصلاحيات محددة عن أمين الخدمة', permissions: matrix(ALL, ['عرض', 'إنشاء', 'تعديل', 'اعتماد', 'تصدير']), defaultDataScope: 'all', isSystem: true, active: true },
-  { id: 'role-class', name: 'مسؤول أسرة/فصل', description: 'يسجل غياب فصله + يرى الدرجات + يسجل النوتة الروحية', permissions: matrix(['الطلاب والملفات الأكاديمية', 'الحضور والغياب', 'النوتة الروحية'], ['عرض', 'إنشاء', 'تعديل']), defaultDataScope: 'classes', isSystem: true, active: true },
-  { id: 'role-observer', name: 'مراقب', description: 'عرض فقط ضمن نطاق البيانات المحدد', permissions: matrix(ALL, ['عرض']), defaultDataScope: 'classes', isSystem: true, active: false },
-];
+const ROLES = DEFAULT_ROLES.map((r, i) => ({ ...r, id: `role-${i + 1}` }));
 
 const params = new URLSearchParams(window.location.search);
 const ROLE = params.get('role') ?? 'developer';

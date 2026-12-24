@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import {
@@ -78,7 +78,6 @@ export default function StudentEditor() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const set = (key: string, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -175,30 +174,6 @@ export default function StudentEditor() {
     }
     setCode(previewStudentCode(settings));
     setCopied(false);
-  };
-
-  const pickFile = (key: string, file: File | null, pdf?: boolean) => {
-    // رفع المستندات معطّل دلوقتي — الدالة سايبة للتطوير بعدين
-    if (true) return;
-    if (!file) return;
-    const allowed = pdf ? [...OK_TYPES, 'application/pdf'] : OK_TYPES;
-    if (!allowed.includes(file.type)) {
-      setErrors((prev) => ({ ...prev, [key]: 'النوع المسموح: JPG أو PNG أو WEBP' + (pdf ? ' أو PDF' : '') }));
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setErrors((prev) => ({ ...prev, [key]: 'أقصى حجم ٥ ميجا' }));
-      return;
-    }
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    setDocs((prev) => ({
-      ...prev,
-      [key]: { name: file.name, type: file.type, size: file.size, uploadedAt: new Date().toISOString() },
-    }));
   };
 
   const validate = () => {
@@ -491,25 +466,11 @@ export default function StudentEditor() {
           <div className="form-grid">
             {DOCUMENTS.map((d) => (
               <div className="form-group" key={d.key}>
-                <label htmlFor={`doc-${d.key}`}>{d.label}</label>
-                <input
-                  id={`doc-${d.key}`}
-                  ref={(el) => {
-                    fileRefs.current[d.key] = el;
-                  }}
-                  type="file"
-                  accept={d.pdf ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/jpeg,image/png,image/webp'}
-                  disabled
-                  className={errors[d.key] ? 'is-invalid' : undefined}
-                  onChange={() => undefined}
-                />
-                {docs[d.key] && (
-                  <div className="footnote" style={{ color: 'var(--ok)' }}>
-                    <Icon name="check" size={14} /> {docs[d.key].name} —{' '}
-                    {Math.round(docs[d.key].size / 1024)} ك.ب
-                  </div>
-                )}
-                {errors[d.key] && <span className="field-error-msg">{errors[d.key]}</span>}
+                <label>{d.label}</label>
+                <div className="doc-slot">
+                  <span>{docs[d.key]?.name ?? 'لم يُرفع'}</span>
+                  <span className="chip">مش مفعّل</span>
+                </div>
               </div>
             ))}
           </div>
